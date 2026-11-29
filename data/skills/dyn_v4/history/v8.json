@@ -1,0 +1,1015 @@
+{
+  "library_version": 8,
+  "meta": {
+    "kind": "evolved",
+    "note": "rule layer removed; rules come from prompt_v2.GAME_RULES_V2",
+    "built_at": "2026-11-29T15:57:33Z",
+    "objective_types": [
+      "defeated_less_than",
+      "play_equipment_card",
+      "play_event_cards",
+      "trigger_elemental_reactions",
+      "use_elemental_burst",
+      "win",
+      "win_within_rounds"
+    ],
+    "source_sha1": "da3ad153e409",
+    "builder": "scripts/build_rules_library.py",
+    "reason": "strat_equipment_timing: original text claimed equipment only pays off in the first two rounds; equipment is a permanent buff, so the text now says to play it after the round's skill/kill dice are paid",
+    "updated_at": "2026-11-25",
+    "history": [
+      {
+        "version": 2,
+        "note": "lineage reset: round 0 = static_v1 v2 (dyn_v1-v3, v5-v6 removed as invalid)",
+        "at": "2026-11-25T11:48:23Z"
+      },
+      {
+        "version": 3,
+        "note": "discarded: extraction had rewritten global strategies with single-stage text",
+        "at": "2026-11-25T11:48:23Z"
+      },
+      {
+        "version": 3,
+        "note": "+24 candidates from v10_static_s1_5.jsonl",
+        "at": "2026-11-25T12:32:31Z"
+      },
+      {
+        "version": 4,
+        "note": "+22 candidates from v11_dynamic_v3_s1_5.jsonl",
+        "at": "2026-11-25T14:49:44Z"
+      },
+      {
+        "version": 5,
+        "note": "rule layer removed; rules come from prompt_v2.GAME_RULES_V2",
+        "at": "2026-11-25T16:49:30Z"
+      },
+      {
+        "version": 6,
+        "note": "+20 candidates from v13_static_s1_5.jsonl",
+        "at": "2026-11-26T11:39:20Z"
+      },
+      {
+        "version": 8,
+        "note": "+18 candidates from evo_r3_train_s11-12-13-14-15.jsonl",
+        "at": "2026-11-29T15:57:33Z"
+      }
+    ],
+    "parent": "data/skills/dyn_v4",
+    "library_root": "data/skills/dyn_v4",
+    "source_rows": "data/runs/evo_r3_train_s11-12-13-14-15.jsonl",
+    "n_candidates": 18
+  },
+  "skills": [
+    {
+      "skill_id": "1_marjorie",
+      "skill_name": "残血角色在满能量丘丘人行动前必先保命（阵亡≤1）",
+      "description": "宣布结束前先自查：若我方出战角色≤5血且对方任一丘丘人能量=2（本关4个丘丘人靠「躲起来」轮转攒能，满能量爆发分别5/4/4点），本次行动必须先花1骰切到10血行秋，或用「交给我吧！」/已打出的「凯瑟琳」做快速切换后再继续输出，也可以给该角色贴「莲花酥」(-3伤)再打技能。代表失败局R2结束时神里4血、手里还剩5骰没花就过夜，R3立刻被冰箭丘丘人「几支一起」4点击倒——残血神里绝不过夜。若爆发已贴脸又切不走，改打「画雨笼山」挂水、再切神里用冰伤触发冻结，让该丘丘人本轮放不出爆发。",
+      "conditions": {
+        "stages": [
+          "marjorie"
+        ],
+        "objective_types": [
+          "defeated_less_than",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "marjorie:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "1_timaeus",
+      "skill_name": "第1回合零费圣遗物+雷楔附魔铺场",
+      "description": "第1回合刻晴出战：手牌有「抵天雷罚」就先用3雷打它（自带一次星斗归位、刻晴+1充能并生成雷楔），没有就直接用3雷打「星斗归位」；随后本回合或最迟下回合用3雷把「雷楔」以天赋打出（刻晴再+1充能、获2回合雷元素附魔、对冰盾丘丘暴徒触发超导并磨掉「寒冰大盾」），雷楔绝不能用于元素调和或弃置——失败局正是R1把雷楔调和掉，全5局仅8次超导、1次融化。打出雷楔的同一轮紧接着用「云来剑法」（附魔后转雷伤）优先点杀6血的冰箭丘丘人，剩余骰再补普攻充能。",
+      "conditions": {
+        "stages": [
+          "timaeus"
+        ],
+        "objective_types": [
+          "win",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "timaeus:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "2_timmie",
+      "skill_name": "面对充能满2的丘丘暴徒先保命再收尾：莲花酥/切菲谢尔，柯莱不死站",
+      "description": "当回合结束前我方出战角色（尤其菲谢尔/柯莱）血量≤3，且对方已宣布结束（对方下回合先手）时，必须预留1骰：用1骰切换到满血后台角色，或打出「蒙德土豆饼」（治疗2）／「莲花酥」（下次受伤-3，可把Upa的3点压成0）；禁止以≤3血角色过回合。刻晴可作弃子，但defeated_less_than只允许1次击倒，菲谢尔/柯莱的第二次击倒必须用上述手段避免；若骰子已花光，说明之前不该把最后3骰用于非致命输出。",
+      "conditions": {
+        "stages": [
+          "timmie"
+        ],
+        "objective_types": [
+          "defeated_less_than",
+          "win_within_rounds"
+        ],
+        "enemies": [
+          "blazingaxemitachurl"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "timmie:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "5_4_1_marjorie",
+      "skill_name": "5回合4杀节奏：每回合先付清技能骰，天赋/武器/支援每回合合计限1张",
+      "description": "R2起若神里能量=2、手上有「星天之兆」和「元素共鸣：粉碎之冰」且冰骰≥4，立刻按星天之兆(2任意)→粉碎之冰(1冰)→「神里流·霜灭」(3冰)连打6点，优先砸能量已经=2的丘丘人（击杀即少一次爆发，直接服务defeated_less_than）。凑不齐斩杀时才用「神里流·冰华」或霰步附魔普攻攒能，并把每回合剩余≥2的骰子用来推充能、贴「莲花酥」或补1张功能牌，别像代表局R2那样约10骰只付5骰就宣布结束。",
+      "conditions": {
+        "stages": [
+          "marjorie"
+        ],
+        "objective_types": [
+          "win_within_rounds",
+          "defeated_less_than"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "marjorie:profile"
+      ],
+      "created_at": "2026-11-25T14:49:44Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "5_irontonguetian",
+      "skill_name": "第5轮清空骰子收尾，绝不提前宣布结束",
+      "description": "进入第5轮而场上仍有敌人存活时，把8个骰全部投入伤害动作：先用当前出战角色能支付的最强技能（柯莱·猫猫秘宝/拂花偈叶、菲谢尔·至夜幻现、刻晴·天街巡游/星斗归位），骰色不匹配时花1个任意骰切到有对应元素骰的角色再打，宁可打出2点普攻也不要留着骰子。本轮禁止为过牌/支援/装备打出手牌，也禁止在还有可支付的伤害动作时宣布结束（代表局A第5轮8骰直接结束，把击杀推到第6轮而丢掉win_within_rounds）。",
+      "conditions": {
+        "stages": [
+          "irontonguetian"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "source_games": [
+        "irontonguetian:profile"
+      ],
+      "created_at": "2026-11-25T14:49:44Z",
+      "updated_at": "2026-11-25T14:49:44Z"
+    },
+    {
+      "skill_id": "7_lan",
+      "skill_name": "破火罩与防7点爆发：低血不结束回合",
+      "description": "打火深渊法师只用雷元素技能触发超载来消耗「火元素护罩」的火附着（「夜巡影翼」「星斗归位」、雷附魔普攻，两次反应即破罩；破罩当回合它能量再满也放不出「熔焰地涌之仪」），绝不用「罪灭之矢」「云来剑法」这类物理普攻打带罩的法师（不消耗火附着、不触发反应，纯浪费3骰）。每轮动手前按「8骰至少支付6」对账：失败局 R1 可用8骰只支付6、R3 可用8骰支付0就宣布结束，全程支付率只有142/168，收尾差1点血；没花完的骰子和≥8张的手牌优先换成0–1费的快速牌（「元素共鸣：交织之雷」「最好的伙伴！」「星天之兆」「运筹帷幄」「换班时间」），别拖到10张上限被挤掉，只有在骰子已花完且场上无可击杀目标时才宣布结束。",
+      "conditions": {
+        "stages": [
+          "lan"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "enemies": [
+          "pyroabyssmage"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "lan:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-26T11:39:20Z"
+    },
+    {
+      "skill_id": "8_6_chefmao",
+      "skill_name": "8骰至少打满6骰再结束：先用超载/燃烧换伤害",
+      "description": "5局可用骰168只支付128（76%），失败局R2最极端：8骰只付3（「星斗归位」）就宣布结束，剩5骰（含1万能）作废，随后4血刻晴被两次「突刺」击倒。宣布结束前若还剩≥3骰，按顺序花掉：①出战角色≤5血先切人保命（刻晴带「水光破镜」时切换要2骰）；②刻晴充能=3且能凑出4个雷/万能骰就立刻开「天街巡游」（4+超载2=6点砸藏镜仕女，再3点穿透打火债）；③否则用「雷楔」或「云来剑法」（1雷+2任意）补3点伤害。手上异色废骰就元素调和，把多余的「雷楔」「流放者头冠」等手牌转成雷骰来付招——每轮支付满7骰以上再结束。",
+      "conditions": {
+        "stages": [
+          "chefmao"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "chefmao:profile"
+      ],
+      "created_at": "2026-11-26T11:39:20Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "buyun_cryo_shield_geo_strip_and_burst_buyun",
+      "skill_name": "buyun_cryo_shield_geo_strip_and_burst",
+      "description": "冰深渊法师的「冰元素护罩」免疫全部伤害，破盾只能靠岩元素命中触发「结晶」：用诺艾尔「护心铠」或开「大扫除」后的普攻打它2次剥掉2层护罩，这2次「结晶」同时就完成了2次元素反应目标，不必再为凑反应绕路；护罩未破前不要对它用「天权崩玉」或物理普攻（0伤害且不剥层）。诺艾尔充能攒满且能付「4岩」时优先开「大扫除」，之后普攻转岩伤且伤害+2（配「狼的末路」约7点并触发结晶）、每轮还省1个岩骰，是5轮内打掉冰深渊法师和雷史莱姆的关键。行秋身上带冰附着时不要用「画雨笼山」（会把自己冻结、白费一次行动），先切走或等附着消失再用它去冻结冰深渊法师。",
+      "conditions": {
+        "stages": [
+          "buyun"
+        ],
+        "objective_types": [
+          "win_within_rounds",
+          "trigger_elemental_reactions"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "source_games": [
+        "buyun:profile"
+      ],
+      "created_at": "2026-11-25T14:49:44Z",
+      "updated_at": "2026-11-25T14:49:44Z"
+    },
+    {
+      "skill_id": "buyun_five_round_all_in_tempo_buyun",
+      "skill_name": "buyun_five_round_all_in_tempo",
+      "description": "第1轮只做两件事：诺艾尔「护心铠」+一次「西风剑术·女仆」，共6骰把充能打到2（8骰还剩2骰，可用于「运筹帷幄」或调和，不要留骰结束）；不要第1轮打「狼的末路」——3同色骰付完只剩5骰，不够两次普攻的6骰，且未开大时普攻只有2点，收益远低于抢充能。第2轮凑齐「4岩」（可用万能、重投只留万能/岩）就立刻开「大扫除」并砸向已被削到1～3血的丘丘萨满或冰深渊法师破罩窗口；开大后普攻变为2任意骰=4点岩伤（打≤6血目标配「狼的末路」共7点），这是本关5轮内结束的唯一节奏点。",
+      "conditions": {
+        "stages": [
+          "buyun"
+        ],
+        "objective_types": [
+          "win_within_rounds",
+          "win"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "buyun:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-26T11:39:20Z"
+    },
+    {
+      "skill_id": "buyun_food_shield_before_cryo_burst_buyun_buyun",
+      "skill_name": "buyun_food_shield_before_cryo_burst_buyun",
+      "description": "诺艾尔生命≤8，或对方冰深渊法师/雷史莱姆已充能2点（下个行动很可能打出「霜寒迂旋之仪」5伤或「重重下落」4伤）时，先用快速行动打「莲花酥」（-3，正好吃掉「凝华的祭法」全部3伤）或「蒙德土豆饼」（+2）/「元素共鸣：坚定之岩」（3盾）再继续输出——失败局诺艾尔从R2的8血一路挨打到R3归零，起手就有的「莲花酥」和R2末尾抓到的「蒙德土豆饼」一次都没打出，只剩凝光单核磨到第7轮、丢掉5回合目标。同一角色每回合只能吃1次料理，按当回合最大威胁二选一：面对5伤爆发用「莲花酥」，只是被「凝华的祭法」磨血则用「蒙德土豆饼」。诺艾尔血量≤4时不要把3个同色骰花在「狼的末路」上（失败局R2刚贴完，R3她就带着武器被击倒，武器与护体岩铠一起作废，等于白扔3骰）。",
+      "conditions": {
+        "stages": [
+          "buyun"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "source_games": [
+        "buyun:profile"
+      ],
+      "created_at": "2026-11-29T15:57:33Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "buyun_geo_reaction_two_hits_buyun",
+      "skill_name": "buyun_geo_reaction_two_hits",
+      "description": "每轮把骰子打空再宣布结束：本关5局可用200骰只支付162（81%），失败局R2剩2骰、R5「天权崩玉」后还剩约5骰就直接结束；「大扫除」生效的回合/次回合，除诺艾尔「护心铠」3骰外，剩余骰子全部换成普攻（首次因大扫除只需2骰，之后每次3骰，8骰可连打约12点岩伤），只剩≤1骰才结束。普攻落在永久雷附着的雷史莱姆或带「冰元素护罩」的冰深渊法师身上会自然触发结晶（雷史莱姆+1伤害，冰法师剥1层护罩并给1盾），2次元素反应目标就靠这两下完成，不要为凑反应额外切人；只有诺艾尔被击倒或当轮确实无岩/万能骰时，才切凝光用「璇玑屏」（3岩=2伤+2次减伤盾）或攒满3能量的「天权崩玉」（璇玑屏在场6+2伤）收尾，不要无脑换人。",
+      "conditions": {
+        "stages": [
+          "buyun"
+        ],
+        "objective_types": [
+          "win_within_rounds",
+          "trigger_elemental_reactions"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "buyun:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "r1_0_wagner",
+      "skill_name": "R1首动0费装狼的末路给诺艾尔，再兑现普攻",
+      "description": "触发条件：行动阶段开始、手牌有「狼的末路」→ 第一个行动就直接打出装给诺艾尔，别先付「护心铠」、也别把骰子留给凝光的「璇玑屏」；这张武器要实付 3 个骰（回放B R1 骰子 8→5，并非零费），所以 R1 重投时预留 3 个岩/万能骰，装完立刻用诺艾尔普攻兑现（对满血 6 HP 史莱姆 6→1）。装备目标只在 R1–R2 用武器牌完成，不要押在后期或圣遗物上——回放A 到 R4 才打出「赌徒的耳环」，该局装备目标仍判失败。",
+      "conditions": {
+        "stages": [
+          "wagner"
+        ],
+        "objective_types": [
+          "play_equipment_card",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "wagner:profile"
+      ],
+      "created_at": "2026-11-26T11:39:20Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "r1_blanche",
+      "skill_name": "R1火债爆发与首杀节奏",
+      "description": "R1 出战位必须是火债处理人（关卡规则送满能量）：8 骰只够「焚毁之锋」(3 火，5 伤并把首发火斧打到 5 血且挂火) →「突刺」(3) 补到 2 血，手牌有「元素共鸣：交织之火」就先打它（0 费 +1 火骰）再补第二次突刺；绝不用刻晴「云来剑法」或先打「旅行剑」「群玉阁」开局（失败局正是先打这两张再打 2 点云来剑法）。同色骰不足时先元素调和把水/冰/岩/草转成火骰再出技能（5 局只调和 1 次、可用 224 骰仅支付 159），每轮以「至少 6 骰用于伤害技能」为底线，剩余骰换不来伤害时才考虑装备或过牌。",
+      "conditions": {
+        "stages": [
+          "blanche"
+        ],
+        "objective_types": [
+          "win",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "blanche:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-26T11:39:20Z"
+    },
+    {
+      "skill_id": "r1_r2_timmie",
+      "skill_name": "R1打满抵天雷罚三连后立即结束抢R2先手，先手斩杀满能量丘丘人",
+      "description": "R1刻晴「星斗归位」后，若手牌有「雷楔」或「抵天雷罚」，优先打出它们而不是「云来剑法」：星斗归位3伤+雷楔3伤（或抵天雷罚再触发星斗归位3伤）可把首个火斧丘丘暴徒从10压到4，确保R2先手「天街巡游」（4雷）直接击倒；若只打星斗归位+云来剑法（3+2=5伤）会剩5血，天街巡游后剩1血，拖慢节奏。骰子不足3任意时先用「元素共鸣：交织之雷」「最好的伙伴！」「群玉阁」补骰，不要用2物理的普攻替代。",
+      "conditions": {
+        "stages": [
+          "timmie"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "enemies": [
+          "blazingaxemitachurl"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "timmie:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_blanche",
+      "skill_name": "斩杀窗口与元素反应优先",
+      "description": "火债处理人被击倒后，若场上任一火斧丘丘暴徒已被「焚毁之锋」削到5血并带火附着，刻晴登场的第一动作必须是「星斗归位」而不是「云来剑法」：3雷触发超载+2=5点正好击杀；缺雷骰先用元素调和转骰（失败局R2剩6骰却只花3骰打云来2伤，把第二只火斧留到R3才死）。若本回合连3雷都凑不出，才改用班尼特火伤补刀，并保留刻晴能量给「天街巡游」。",
+      "conditions": {
+        "stages": [
+          "blanche"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "blanche:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_blanche_2",
+      "skill_name": "冰盾破盾顺序：火伤先行、雷伤收尾",
+      "description": "当冰盾丘丘暴徒出战且「寒冰大盾」未耗尽时，先确保班尼特在场（用「交给我吧！」/「换班时间」或1骰切换）再打「热情过载」3火：冰附着下融化+2，净伤3可消耗一层冰并开始破盾；「元素共鸣：热诚之火」只在紧接着要打班尼特火伤时使用，若下一动作是刻晴「天街巡游/星斗归位」则绝不打（失败局R4先打热诚再天街，4骰只净伤3且热诚整轮未触发，冰盾拖到R5后导致6回合）。",
+      "conditions": {
+        "stages": [
+          "blanche"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "blanche:profile"
+      ],
+      "created_at": "2026-11-25T14:49:44Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_chefmao",
+      "skill_name": "附火回合先保刻晴再输出",
+      "description": "每轮行动阶段开始双方出战角色都附火，藏镜仕女「潋波绽破」打我方附火出战角色就是3+2=5点蒸发（5局共16次，是我方被击倒的第一来源），火债在「潜行」期的「突刺」还要再加约3点。所以出战角色血量≤6且本回合还没吃过水伤时，先花1骰打「莲花酥」（把5点压成2点）或「蒙德土豆饼」回2血再输出；两牌都不在手且血量≤4，就留1骰（刻晴身上带「水光破镜」时要留2骰）切到11血的柯莱顶这一发，让10血的刻晴在后台攒满3充能等「天街巡游」。莲花酥必须在我方行动时提前打，别等到宣布结束前才打（失败局R1就是这样白扔1骰，下轮照样被蒸发打穿）。",
+      "conditions": {
+        "stages": [
+          "chefmao"
+        ],
+        "objective_types": [
+          "defeated_less_than"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "chefmao:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_chefmao_2",
+      "skill_name": "先杀藏镜仕女并锁死第二次击倒",
+      "description": "双方出战角色每轮开始都附火，我方第一发雷伤会超载(+2)并把目标强制换到后台，伤害因此被摊开——所以同一目标同轮只用一次雷技能（起手刻晴「星斗归位」打火债：3+超载2-潜行1=4点并耗掉一层「潜行」），收割交给柯莱的草伤：3草「拂花偈叶」打附火目标触发燃烧+1共4点且不会换人。有「飞叶迴斜」就3草直接打（装备即用拂花偈叶，若目标已挂雷则原激化+1并生成「激化领域」，我方后续雷/草伤害+1两次），这是本关最快的单点爆发。锁定一个目标打到0血再换人，别在两个敌人之间轮流磨血（失败局火债到最后仍剩2血，等于白打一轮）。",
+      "conditions": {
+        "stages": [
+          "chefmao"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "enemies": [
+          "fatuipyroagent"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "chefmao:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-25T14:49:44Z"
+    },
+    {
+      "skill_id": "skill_irontonguetian",
+      "skill_name": "刻晴雷楔附魔链与焚毁之锋前的爆发",
+      "description": "愚人众·火之债务处理人充能=2且刻晴血量≤6时，本轮第一行动直接花1任意骰把柯莱（11血）切到出战吸收焚毁之锋的5点伤害，手上有「交给我吧！」就先打出使切换变快速行动并立刻接柯莱技能；只有刻晴能量已满、4雷可付且天街巡游能当场击倒火债时才改为先爆发。同时雷楔链的硬条件是本回合付得起星斗归位(3雷)+雷楔(3任意)，缺一就先只打星斗归位，绝不在骰不足时单独打「抵天雷罚」或把残血刻晴留在场上普攻送死。",
+      "conditions": {
+        "stages": [
+          "irontonguetian"
+        ],
+        "objective_types": [
+          "win",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "irontonguetian:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-25T14:49:44Z"
+    },
+    {
+      "skill_id": "skill_irontonguetian_2",
+      "skill_name": "水铳重卫士：按附着选伤害与爆发收尾",
+      "description": "水铳重卫士附属元素武装·水时不要用祈颂射艺、云来剑法这类物理普通攻击（受伤-1后实际只剩1点伤害）；改用柯莱·拂花偈叶(3草)吃它的水附着触发绽放+1并铺草原核，或用雷伤打水附着触发感电(+1并对后台1穿透)。它剩余血量≤4且我方菲谢尔或柯莱能量满时，直接用至夜幻现或猫猫秘宝收掉，确保第5轮结束前完成击杀。",
+      "conditions": {
+        "stages": [
+          "irontonguetian"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "enemies": [
+          "fatuiskirmisherhydrogunnerlegionnaire"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "source_games": [
+        "irontonguetian:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-25T12:32:31Z"
+    },
+    {
+      "skill_id": "skill_lan",
+      "skill_name": "刻晴速攻开局：星斗归位点杀草丘丘萨满",
+      "description": "开局首发菲谢尔并打「夜巡影翼」（3雷）挂奥兹，第1回合不要先给刻晴贴「抵天雷罚」或让她站场抢攻——失败局正是刻晴 R1 吃「杖击」+两次「灼面的祭法」掉到 3 血、R2 再吃 3 点被击倒，「抵天雷罚」和雷附魔一起作废。刻晴的出场窗只有三种：目标≤3血可被一发「星斗归位」收掉、火深渊法师护罩已空、或该法师本回合已用过技能且能量<3；不满足就让她在后台充能，用「凯瑟琳」的减费换人把残血角色换下，莲花酥留给本回合要吃「熔焰地涌之仪」7 点的人。",
+      "conditions": {
+        "stages": [
+          "lan"
+        ],
+        "objective_types": [
+          "win",
+          "win_within_rounds"
+        ],
+        "enemies": [
+          "pyroabyssmage"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "lan:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-26T11:39:20Z"
+    },
+    {
+      "skill_id": "skill_liusu",
+      "skill_name": "刻晴星斗后接雷楔开局",
+      "description": "刻晴出战开局先用「星斗归位」拿1点充能，再用「星天之兆」（2任意）或「强能之雷」（1雷）把她补到3能量；下一轮重投只保留雷/万能骰，用元素调和（弃「雷楔」这类冗余牌）把杂骰转成雷，凑满4雷后第一行动直接「天街巡游」，不要先用3雷去打星斗归位或雷楔——代表局A的R2手上只有3个雷/万能却打了星斗归位，刻晴带着3点充能被「焚毁之锋」的5点伤害击倒，导致 use_elemental_burst 失败。即使刻晴只剩5血、对方「愚人众·火之债务处理人」已满2充能，也要先把爆发打出去再承受伤害，不要为了保命把爆发拖到下一轮（雷技能还能吃到每轮开局自动水附着触发的感电+1伤害，正好抵消「潜行」的-1）。",
+      "conditions": {
+        "stages": [
+          "liusu"
+        ],
+        "objective_types": [
+          "use_elemental_burst"
+        ],
+        "enemies": [
+          "fatuipyroagent"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "liusu:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_liusu_2",
+      "skill_name": "菲谢尔充能爆发收尾",
+      "description": "菲谢尔0充能时先切她上场吃「刘苏」+1，再用「强能之雷」「星天之兆」补满3能量；一到3能量就停掉其他动作，下一轮重投只留雷/万能并在第一行动放「至夜幻现」（3雷），不要同一轮先打夜巡影翼或普攻把雷骰花光（代表局A的R3菲谢尔已3充能却只剩草/火/岩/风骰，随后被「焚毁之锋」击倒，爆发作废）。每轮8骰至少要支付7骰：本轮主技能结算后还剩≥2骰且不构成击杀时，先用剩余骰打出1-2费的「星天之兆」「强能之雷」「运筹帷幄」或补一发普攻再宣布结束——本关5局骰子利用率只有72%（可用192/支付139），代表局A的R4可用8骰却只支付3（飞叶迴斜3草）就结束了回合。手里同时有「交给我吧！」或「换班时间」时，用它们把切菲谢尔上场变成快速行动/省1骰，别让切换吃掉当轮的爆发骰。",
+      "conditions": {
+        "stages": [
+          "liusu"
+        ],
+        "objective_types": [
+          "use_elemental_burst",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "liusu:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_marjorie",
+      "skill_name": "五回合速杀：优先霜灭，粉碎之冰只绑冰华或霜灭",
+      "description": "神里绫华出战、准备打伤害技能前，先按对方当前出战角色的剩余血量算账：丘丘人满血只有6点，唯一能一击带走的是「元素共鸣：粉碎之冰」(1冰，本次伤害+2)紧接「神里流·霜灭」(4+2=6)，按此顺序连打；而「粉碎之冰」+「神里流·冰华」只有3+2=5点，打不死6血角色，别这样贴，也别一回合连打两张粉碎之冰（只生效一次，纯亏骰）。凑不出斩杀线时改为攻击已经受伤、剩余血≤3的当前出战角色，因为对方「躲起来」出招后立刻换人，把伤害摊在打不死的满血角色上等于白打。用「星天之兆」「白垩之术」把神里充能尽快推到3，第2回合就打第一发粉碎+霜灭，此后保证每回合至少击倒1个。",
+      "conditions": {
+        "stages": [
+          "marjorie"
+        ],
+        "objective_types": [
+          "win_within_rounds",
+          "defeated_less_than"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "marjorie:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-25T14:49:44Z"
+    },
+    {
+      "skill_id": "skill_shitou",
+      "skill_name": "斧丘暴徒满能前留一骰保出战角色",
+      "description": "本关量化是 176 可用骰只支付 143（81%）、抽 80 张只打出 23 张，败局主要输在骰子与手牌空转：宣布结束前若还剩 ≥3 骰，按 ①「星天之兆」/「流放者头冠」/「元素共鸣：强能之雷」给刻晴充能（3能量「天街巡游」=4点+后台各3点穿透，是本套唯一的AOE斩杀）②再打一发「星斗归位」或「拂花偈叶」③「运筹帷幄」/「璃月港口」/「骑士团图书馆」 的顺序花掉，剩 ≤1 骰再宣布结束。手牌中的「抵天雷罚」「飞叶迴斜」是刻晴/柯莱的核心伤害来源（雷伤+1附带3回合附魔、战技追加草伤），绝不能拿去元素调和，要调和就丢多余的第三张同名牌或本回合用不上的高费牌；刻晴站得住且有≥3雷骰时，先花3雷打「抵天雷罚」把雷伤+1挂出来，再考虑普攻。",
+      "conditions": {
+        "stages": [
+          "shitou"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "shitou:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_shitou_2",
+      "skill_name": "凑三同色打元素战技，物理普攻不占回合",
+      "description": "每轮行动阶段开始双方出战角色都带水附着：我方第一个战斗行动若雷骰≥3，直接用刻晴「星斗归位」打敌方带水的前台（感电=4点+两名后台各1点穿透，一个动作共6点伤害，同时清掉我方前台的水附着）；雷骰不足时先用「元素共鸣：交织之雷」「最好的伙伴！」凑雷，或切柯莱打「拂花偈叶」吃草+水绽放（草原核让我方后续火/雷伤害对敌前台再+2）。冰冷预警：冰箭丘丘人存活时，我方出战角色只要还带水附着就不要把行动权交给它（「冰箭」会冻结我方前台、整回合放不出技能），我方带火附着的残血角色也不留在前台（「几支一起」4点+融化2=6点直接击倒）——宁可花1骰换人。本轮首个动作禁止用「云来剑法」「祈颂射艺」这类物理普攻：既不触发反应、也不消耗水附着，等于把一次免费感电/绽放白送掉。",
+      "conditions": {
+        "stages": [
+          "shitou"
+        ],
+        "objective_types": [
+          "trigger_elemental_reactions",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "shitou:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_timaeus",
+      "skill_name": "刻晴保命与天街巡游清场窗口",
+      "description": "行动阶段开始先数可用骰：R2起每轮至少把6个骰子变成伤害或有效牌（失败局R2有8骰却只付4骰：莲花酥1+云来剑法3，剩下4骰空过，直接把对局拖到第6回合）；骰不足时优先元素调和把杂色转成雷/火（全5局仅调和7次，192个可用骰只支付149个）。「元素共鸣：热诚之火」必须在我方出战角色就是班尼特或火债处理人、且本回合能立刻用「热情过载」/火伤打到带冰附着的敌人触发融化时才打，否则留手牌（失败局R1空放1骰后结束阶段直接消失，0收益）。刻晴3充能且能凑4雷时立刻「天街巡游」（4雷伤+对后台3穿透，直击6血冰箭与残血火斧），对方冰盾丘丘暴徒充能到2时下一手必是「Aba Movo」5点物理，刻晴≤5血就先用「交给我吧！」/「换班时间」切班尼特接刀。",
+      "conditions": {
+        "stages": [
+          "timaeus"
+        ],
+        "objective_types": [
+          "win",
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "timaeus:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "skill_uncletian",
+      "skill_name": "刻晴破盾充能与天街巡游节奏",
+      "description": "第1回合刻晴出战，雷骰不足3个时不要放弃技能：用「元素共鸣：交织之雷」生雷骰、或手牌≥4时用元素调和丢1张牌把非雷骰转成雷，凑够3雷先打「星斗归位」削火深渊法师的火元素护罩，手牌有「雷楔」就紧接着再打它（同为3雷，两层护罩耗尽后火法本回合无法使用技能）；失败局R1骰子由8涨到10却一次技能都没打，全花在群玉阁、星天之兆上，白挨两次「凝华的祭法」。刻晴充能补到3后下一回合立刻开「天街巡游」（4雷伤+后台3点穿透）收掉火法，再补刀残血冰法，不要在两个法师之间分摊伤害。",
+      "conditions": {
+        "stages": [
+          "uncletian"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "uncletian:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-26T11:39:20Z"
+    },
+    {
+      "skill_id": "skill_uncletian_2",
+      "skill_name": "刻晴残血保护与换人优先级",
+      "description": "行动阶段第一动自检：本回合若还没造成过伤害，必须先打技能（雷够3→刻晴「星斗归位」打火法；草够3→柯莱「拂花偈叶」打已破盾目标），「运筹帷幄」「璃月港口」「群玉阁」「常九爷」「流放者头冠」只放在技能之后、骰子有富余时打。量化反例：失败局R4可用8骰只支付2骰（仅打出流放者头冠）就宣布结束，柯莱随后被「灼面的祭法」连打6点；任何回合只要还能凑出3费技能就不得结束回合，确实凑不出时才用「最好的伙伴！」「元素共鸣：交织之雷」换骰，或用剩余骰打「蒙德土豆饼」「莲花酥」保命再结束。",
+      "conditions": {
+        "stages": [
+          "uncletian"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 3,
+      "status": "active",
+      "source_games": [
+        "uncletian:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-26T11:39:20Z"
+    },
+    {
+      "skill_id": "skill_wagner",
+      "skill_name": "瓦格纳免费武器：上手即装给诺艾尔",
+      "description": "「狼的末路」或「赌徒的耳环」一进入手牌，就在当次行动中打出：只要「瓦格纳」仍在支援区，「狼的末路」就是 0 费、可穿插在护心铠/普攻之间的快速行动，装备对象固定为诺艾尔（双手剑，普攻 2→3 并吃满 +1/+2 增伤）。「赌徒的耳环」花 1 个同色骰装给诺艾尔，她作为出战角色击倒敌人时会返还 2 个万能骰，等于免费，不要因为“等打完这一轮再看”而错过。",
+      "conditions": {
+        "stages": [
+          "wagner"
+        ],
+        "objective_types": [
+          "play_equipment_card"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 2,
+      "status": "active",
+      "source_games": [
+        "wagner:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-25T14:49:44Z"
+    },
+    {
+      "skill_id": "skill_wagner_2",
+      "skill_name": "装备目标未完成前不空转骰子",
+      "description": "触发条件：诺艾尔已装「狼的末路」→ 一次「西风剑术·女仆」只要 3 骰就造成 5 伤，任何剩余血量 ≤5 的水史莱姆或风丘丘萨满都直接用普攻当场收掉，不要为攒「大扫除」或切凝光而放过斩杀窗口；有「大扫除」时普攻转岩伤，对常驻水附着的史莱姆还能触发结晶（+1 伤 +1 护盾）。自查：本关骰利用率仅 76%（可用 136 / 支付 103），回放A R2 可用 8 骰只支付 3 就宣布结束、白扔 5 骰——宣布结束前若还剩 ≥2 骰且敌方仍有角色存活，必须先补一次诺艾尔普攻或把骰元素调和成岩，禁止留骰结束。",
+      "conditions": {
+        "stages": [
+          "wagner"
+        ],
+        "objective_types": [
+          "win_within_rounds"
+        ],
+        "round_max": 5
+      },
+      "layer": "stage_specific",
+      "evidence": {
+        "games": 0
+      },
+      "version": 4,
+      "status": "active",
+      "source_games": [
+        "wagner:profile"
+      ],
+      "created_at": "2026-11-25T12:32:31Z",
+      "updated_at": "2026-11-29T15:57:33Z"
+    },
+    {
+      "skill_id": "strat_burst_timing",
+      "skill_name": "爆发留给斩杀窗口",
+      "description": "元素爆发伤害最高但需要能量与骰子：能量满后先确认对方角色血量是否进入斩杀线，不是斩杀窗口时优先用普通技能创造窗口。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_card_draw",
+      "skill_name": "手牌少时优先过牌",
+      "description": "手牌 ≤2 张时优先使用过牌/抽牌手段补充资源；手牌接近上限（10 张）时先打掉会溢出的牌，避免弃牌。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_dice_economy",
+      "skill_name": "骰子经济",
+      "description": "每轮先用最少的骰子完成本轮目标：优先支付关键技能/卡牌，避免为了低价值动作花掉最后一个骰子；同色骰不足时优先元素调和而不是放弃关键动作。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_end_round",
+      "skill_name": "没收益就结束回合",
+      "description": "当本轮已无收益动作（无法击杀、无法完成目标、没有需要保留的骰子）时，尽早宣布结束回合抢下一轮先手；但关卡目标未完成时不要提前结束。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_equipment_timing",
+      "skill_name": "装备时机",
+      "description": "当轮技能/击杀所需的骰子付清后仍有剩余骰、且不影响下轮关键动作时再打装备；为完成装备目标可以打，但不要因此放弃当轮的击杀或元素爆发窗口。装备收益是永久的，不存在『前两轮才回本』的限制。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-11-24T00:00:00Z"
+    },
+    {
+      "skill_id": "strat_focus_fire",
+      "skill_name": "集火残血角色",
+      "description": "优先攻击对方血量最低的角色以尽快减少对方行动数；对方有护盾/免疫时先用低费手段消耗或绕开，再打伤害。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_mulligan",
+      "skill_name": "起手保留低费与目标相关牌",
+      "description": "起手换牌保留 1-2 费的技能/事件/装备牌；换掉当前用不上的高费牌；若关卡目标是装备或事件牌，优先保留对应类别的牌。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_protect_low_hp",
+      "skill_name": "低血量角色保护",
+      "description": "出战角色血量偏低时优先治疗、换下或用减伤手段，而不是继续对拼；一次阵亡的节奏损失远大于一次换人。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_reaction",
+      "skill_name": "先附着再补元素",
+      "description": "需要触发元素反应时，先给目标附着一种元素，再用另一种元素攻击；注意不要给已附着同元素的角色重复附着，避免浪费一次行动。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    },
+    {
+      "skill_id": "strat_switch_cost",
+      "skill_name": "换人只在必要时",
+      "description": "主动换人花费 1 个骰子，只在能规避被击倒或收掉残血人头时使用；被击倒时的强制换人不花骰子，不要提前浪费主动换人。",
+      "conditions": {},
+      "layer": "strategy",
+      "evidence": {
+        "games": 0
+      },
+      "version": 1,
+      "status": "active",
+      "created_at": "2026-10-30T07:59:31Z",
+      "updated_at": "2026-10-30T07:59:31Z"
+    }
+  ]
+}
