@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | round 0 | v5 | 38 | 10 strategy + 28 ss | 上一轮遗留的起点 |
 | round 1 | v6 | 40 | 10 strategy + 30 ss | 用 v13_static 1–5 抽取；全局 strategy 未动 |
-| round 2 | v7 | 42 | 10 strategy + 32 ss | 用 v6 自己的 1–5 训练；20 条原地改写 + 2 条新增 |
+| round 2 | v7 | 42 | 10 strategy + 32 ss | 用 v6 自己的 1–5 训练；12 条原地改写 + 2 条新增 |
 
 ## 2. 评测块结果（seeds 6–10，n=80/组，0 错误）
 
@@ -65,12 +65,29 @@ uncletian       5  5  3  5  3      wagner     3  3  3  5  3
 2. **第二轮退化**：v7 相对 v6 净 −7（12 负 5 胜，p=0.14），把 v6 拉回 `llm_empty` 水平
    （净 +1，p=1.00）。掉的关正是 v6 涨起来的关：`uncletian 5→3`、`timmie 3→1`、
    `wagner 5→3`、`blanche 2→1`、`chefmao 2→1`。
-3. **原因（结构性）**：第二轮对 20 条已有 stage_specific 做了**原地改写**，没有门禁。
+3. **原因（结构性）**：第二轮对 12 条已有 stage_specific 做了**原地改写**、另新增 2 条，没有门禁。
    改写文本来自「v6 自己 1–5 的失败」，而 v6 在 1–5 上已经 76.25%，
    失败样本变少、也更偏；新文本覆盖掉了第一轮已经有效的具体打法。
    这与 `docs/failures/004` 同源：**技能内容一改就整库接受，没有逐条证据。**
 4. `static`（每关 5 条手写策略）仍然低于 `llm_empty`（−10，p=0.031），
    与 004 的结论一致：手写策略在这个环境里继续拖后腿。
+
+## 3.1 入库门禁结论（2026-11-29）
+
+用 `scripts/skill_gate.py` 对 v6→v7 做正式门禁（同一批 `v13_*_s6_10` 归档，
+`--rows-a/--rows-b` 复算，不重新调用模型）：
+
+```
+[gate] v6 -> v7: REJECT  mean Δ=-0.0875  95% CI [-0.1902, +0.0152]  pairs=80/80  stages=16
+[gate] reason: CI_low=-0.1902 is not > 0
+[gate] rolled library.json back to v6
+```
+
+结论：**v7 不满足预注册的 `CI_low > 0`，不采纳**；`library.json` 已回滚到 v6，
+`admission.json` 的 `current=6`，v7 保留在 `history/`。
+报告：[`gate/dyn_v4_v6_vs_v7_archived/gate.md`](./gate/dyn_v4_v6_vs_v7_archived/gate.md)。
+`python -m scripts.skill_gate --verify` 已接入 CI：从 ledger 的逐关 Δ 重算 CI 并要求
+`library.json == current`。
 
 ## 4. 成本
 

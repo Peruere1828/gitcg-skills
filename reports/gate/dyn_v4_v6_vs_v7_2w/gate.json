@@ -1,0 +1,403 @@
+{
+  "tag": "dyn_v4_v6_vs_v7_2w",
+  "library": "/home/ubuntuaaa/projects/gitcg-skills/data/skills/dyn_v4",
+  "base_version": 6,
+  "candidate_version": 7,
+  "seeds": [
+    11,
+    12
+  ],
+  "stages": [
+    "blanche",
+    "buyun",
+    "chefmao",
+    "ellin",
+    "irontonguetian",
+    "jifang",
+    "lan",
+    "liusu",
+    "marjorie",
+    "patton",
+    "shitou",
+    "swan",
+    "timaeus",
+    "timmie",
+    "uncletian",
+    "wagner"
+  ],
+  "diff": {
+    "added": [
+      {
+        "skill_id": "4_wagner",
+        "layer": "stage_specific",
+        "skill_name": "换牌只找装备牌：4张装备摸到就一张不换"
+      },
+      {
+        "skill_id": "r2_shitou",
+        "layer": "stage_specific",
+        "skill_name": "开局水附着打感电，R2 内先斩冰箭丘丘人防冻结"
+      }
+    ],
+    "changed": [
+      {
+        "skill_id": "1_timaeus",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "2_timmie",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "8_6_chefmao",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "r1_blanche",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "r1_r2_timmie",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "skill_blanche",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "skill_chefmao",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "skill_shitou",
+        "layer": "stage_specific",
+        "fields": [
+          "description"
+        ]
+      },
+      {
+        "skill_id": "skill_timaeus",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "skill_uncletian",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "skill_uncletian_2",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "skill_wagner_2",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      }
+    ],
+    "removed": []
+  },
+  "arms": {
+    "a": {
+      "group": "dynamic",
+      "version": 6,
+      "library": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/libs/v6",
+      "loadout": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/loadouts/a",
+      "rows": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/rows/a.jsonl (32 rows)",
+      "log": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/logs/a.log"
+    },
+    "b": {
+      "group": "dynamic",
+      "version": 7,
+      "library": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/libs/v7",
+      "loadout": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/loadouts/b",
+      "rows": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/rows/b.jsonl (32 rows)",
+      "log": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/dyn_v4_v6_vs_v7_2w/logs/b.log"
+    }
+  },
+  "result": {
+    "accept": false,
+    "invalid": true,
+    "grid_complete": true,
+    "verdict": "invalid",
+    "reason": "CI_low=+0.0000 is not > 0; no model usage in either arm (0 tokens): the LLM was never reached, so the comparison is not evidence; 1488 LLM client error(s): decisions fell back to the expert, so the arm is not the gated policy",
+    "gate": {
+      "mean_delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_stages": 16,
+      "n_pairs": 32,
+      "dropped_pairs": 0,
+      "accept": false,
+      "per_stage": [
+        {
+          "stage": "blanche",
+          "n": 2,
+          "rate_a": 0.0,
+          "rate_b": 0.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "buyun",
+          "n": 2,
+          "rate_a": 0.5,
+          "rate_b": 0.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "chefmao",
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "ellin",
+          "n": 2,
+          "rate_a": 0.0,
+          "rate_b": 0.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "irontonguetian",
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "jifang",
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "lan",
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "liusu",
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "marjorie",
+          "n": 2,
+          "rate_a": 0.5,
+          "rate_b": 0.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "patton",
+          "n": 2,
+          "rate_a": 0.5,
+          "rate_b": 0.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "shitou",
+          "n": 2,
+          "rate_a": 0.5,
+          "rate_b": 0.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "swan",
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "timaeus",
+          "n": 2,
+          "rate_a": 0.0,
+          "rate_b": 0.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "timmie",
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "uncletian",
+          "n": 2,
+          "rate_a": 0.5,
+          "rate_b": 0.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "wagner",
+          "n": 2,
+          "rate_a": 0.5,
+          "rate_b": 0.5,
+          "delta": 0.0
+        }
+      ]
+    },
+    "rounds_gate": {
+      "mean_delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_stages": 13,
+      "n_pairs": 20,
+      "n_dropped": 12,
+      "n_all_pairs": 32,
+      "n_rounds_pairs": 32,
+      "dropped_not_three_star": 12,
+      "dropped_missing_rounds": 0,
+      "insufficient": false,
+      "reason": "",
+      "accept": false,
+      "mean_rounds_a": 4.625,
+      "mean_rounds_b": 4.625,
+      "mean_rounds_delta": 0.0,
+      "per_stage": [
+        {
+          "stage": "buyun",
+          "n": 1,
+          "rounds_a": 5.0,
+          "rounds_b": 5.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "chefmao",
+          "n": 2,
+          "rounds_a": 4.5,
+          "rounds_b": 4.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "irontonguetian",
+          "n": 2,
+          "rounds_a": 4.0,
+          "rounds_b": 4.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "jifang",
+          "n": 2,
+          "rounds_a": 3.0,
+          "rounds_b": 3.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "lan",
+          "n": 2,
+          "rounds_a": 4.0,
+          "rounds_b": 4.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "liusu",
+          "n": 2,
+          "rounds_a": 3.5,
+          "rounds_b": 3.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "marjorie",
+          "n": 1,
+          "rounds_a": 5.0,
+          "rounds_b": 5.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "patton",
+          "n": 1,
+          "rounds_a": 5.0,
+          "rounds_b": 5.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "shitou",
+          "n": 1,
+          "rounds_a": 4.0,
+          "rounds_b": 4.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "swan",
+          "n": 2,
+          "rounds_a": 3.5,
+          "rounds_b": 3.5,
+          "delta": 0.0
+        },
+        {
+          "stage": "timmie",
+          "n": 2,
+          "rounds_a": 4.0,
+          "rounds_b": 4.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "uncletian",
+          "n": 1,
+          "rounds_a": 4.0,
+          "rounds_b": 4.0,
+          "delta": 0.0
+        },
+        {
+          "stage": "wagner",
+          "n": 1,
+          "rounds_a": 3.0,
+          "rounds_b": 3.0,
+          "delta": 0.0
+        }
+      ]
+    },
+    "n_pairs": 32,
+    "n_expected_pairs": 32,
+    "n_stages": 16
+  },
+  "rolled_back": false
+}

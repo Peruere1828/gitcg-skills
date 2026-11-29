@@ -18,7 +18,7 @@
 | `scripted` | 无（无 LLM） | 不适用 | 不适用 |
 | `llm_empty` | 无（规则在 system `GAME_RULES_V2`） | 不加载 | 忽略 |
 | `static` | `data/skills/static_v1`（10 strategy，v3） | `reports/loadouts/v2` | 允许 |
-| `dynamic` | `data/skills/dyn_v4`（10 strategy + 28 stage_specific，v5；旧 dyn_v1–v3/v5–v6 已删） | `reports/loadouts/v4`（随库重建） | 允许 |
+| `dynamic` | `data/skills/dyn_v4`（当前准入 v6：10 strategy + 30 stage_specific；以 `admission.json` 的 `current` 为准） | `reports/loadouts/v4`（随库重建） | 允许 |
 
 `rule` 层已删除：技能库只有 strategy/stage_specific，规则由 system 的 `GAME_RULES_V2` 提供；
 loadout 规划器不再产出 rule/目标类 pin，历史 loadout 里的 rule pin 运行时也会被 `SkillAgentPolicy` 丢弃。
@@ -75,6 +75,35 @@ loadout 规划器不再产出 rule/目标类 pin，历史 loadout 里的 rule pi
 - 若 CI 跨 0：不采纳，记入 `docs/failures/`；
 - 每个实验组固定种子清单，**不允许事后换种子**；种子清单写进报告；
 - 引擎/血量/卡池版本写进每个 run 的元数据（`engine.lock` + `hp_table.json`）。
+
+### 4.1 执行入口：`scripts/skill_gate.py`
+
+规则由代码执行，不靠人工拼两个 run（实现 `skillloop/admission.py`）：
+
+```sh
+PY=/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python
+"$PY" -m scripts.skill_gate --library data/skills/dyn_v4 \
+    --base-version 6 --candidate-version 7 --seeds 6,7,8,9,10 \
+    --workers 2 --budget 0.5 --out reports/gate --rollback-on-reject
+```
+
+- 两臂都从 `history/v{n}.json` 物化到 `data/gate/<tag>/libs/`，并**各自**重规划 loadout
+  （采纳单位是「技能 + 冻结 loadout」）；
+- 两臂**顺序**执行；`--workers` 上限为 2，等价于**同时在飞的 LLM 请求 ≤ 2**
+  （一局同一时刻只发一个请求，`skillloop.run --workers N` = N 局并行）；
+- **网格必须完整**：两臂的 `(stage, seed)` 有效集合一致且等于声明网格，否则直接
+  `reject`（错误/截断局不能悄悄缩小分母），也不产出 CI；
+- **模型必须真的被调用**：两臂 token 总量必须 > 0 且 `llm_errors == 0`，否则整轮记为
+  **无效运行**（退出码 2，不写 ledger、不回滚）。key 过期时每步回落 expert，
+  会产出「两臂完全相同」的假结论，见 `failures/006`；`--allow-zero-cost` 仅用于
+  明确的脚本化诊断；
+- 结论追加进 `<library>/admission.json`：`current` 只会前进到**被采纳**的版本；
+  拒绝的候选保留在 `history/`，`--rollback-on-reject` 把 `library.json` 恢复为基准快照；
+- 报告落 `reports/gate/<tag>/gate.md`（版本差异、逐关表、CI、成本、复现命令）；
+- `--rows-a/--rows-b` 对归档 JSONL 复算，不调用引擎与模型（无 key 也可跑）；
+- `python -m scripts.skill_gate --verify --library data/skills/dyn_v4` 是 CI 检查：
+  从 ledger 记录的逐关 Δ 重算 `CI_low`/`accept`，并要求 `library.json` 版本 = `current`。
+  `.github/workflows/tests.yml` 已接入；未过门禁或被手工改过的版本无法通过。
 
 ## 5. 可复现
 

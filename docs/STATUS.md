@@ -11,7 +11,7 @@
 | 环境层 | `envs/ reps/ npc/ coach/ agents/ eval/ common/ web/ configs/ engine-overlay/` 原样快照 |
 | conda env | `gitcg-skill`（Python 3.12，`gitcg==0.21.0`，numpy，pytest；**无 torch**） |
 | 算力 | 本机 6C/12T；实验限 6–8 worker，`OMP_NUM_THREADS=1` |
-| LLM | OpenAI 兼容端点，模型 `deepseek-v4.1-flash`；`temperature=0`，对局 `reasoning_effort=none` |
+| LLM | OpenAI 兼容端点，模型 `deepseek-v4.1-flash`；`temperature=0`，对局 `reasoning_effort=none`；**2026-11-29 key 过期（HTTP 401 `api_key_expired`），新的模型 run 需先换 key** |
 
 ## 2. 引擎与血量
 
@@ -41,7 +41,7 @@
 | `scripted` | 固定脚本，无 LLM | — | — | 免费基线（expert/era base） |
 | `llm_empty` | LLM + **仅游戏规则** | 无（规则在 system） | — | 不加载技能库 |
 | `static` | LLM + 规则 + 静态 skill | `data/skills/static_v1`（10 strategy，v3） | `reports/loadouts/v2`（可选） | 规则 + 静态经验 |
-| `dynamic` | LLM + 规则 + 动态 skill | `data/skills/dyn_v4`（10 strategy + 28 stage_specific，v5） | `reports/loadouts/v4`（重建后重生成） | 规则 + 进化经验；旧 dyn_v1–v3/v5–v6 已删 |
+| `dynamic` | LLM + 规则 + 动态 skill | `data/skills/dyn_v4`（10 strategy + 30 stage_specific，**v6**；v7 被入库门禁拒绝） | `reports/loadouts/v4`（随库重建） | 规则 + 进化经验；版本以 `data/skills/dyn_v4/admission.json` 的 `current` 为准 |
 
 规则（含 target/objective 判定文本）不在技能库里，唯一来源是 system 的 `GAME_RULES_V2`；
 `static_v1` / `dyn_v4` 都不含 `rule` 层。
@@ -96,6 +96,13 @@
 第一轮对 static 22 胜 4 负（p=0.0005）；第二轮原地改写后掉回 llm_empty 水平
 （对 v6 5 胜 12 负），见 [`failures/dynamic-round2-regression.md`](./failures/dynamic-round2-regression.md)
 与 [`../reports/dynamic_v13_rounds.md`](../reports/dynamic_v13_rounds.md)。
+
+**入库门禁（2026-11-29）**：`scripts/skill_gate.py`（实现 `skillloop/admission.py`）是库版本
+唯一的准入路径——两臂从 `history/` 物化、各自重规划 loadout、顺序执行（同时在飞 LLM 请求 ≤2），
+网格完整且 `CI_low > 0` 才写进 `data/skills/dyn_v4/admission.json`。v6→v7 用归档 n=80 复算：
+Δ=−0.0875，95% CI [−0.190, +0.015] → **拒绝**，`library.json` 已回滚到 v6（`current=6`）；
+CI 跑 `--verify` 从 ledger 重算每条结论。无模型用量/有 client error 的轮次记为 `invalid`
+（失败见 [`failures/006`](./failures/gate-zero-cost-run.md)）。
 
 **旧重掷下的评测块**（`v11`，仅历史对照）：
 
@@ -177,14 +184,16 @@ GITCG_LLM_BUDGET_USD=... "$PY" -m skillloop.run --group static \
 - 对方骰子：`skillloop.run` 已用 `full_state_for_agents=True` 从非掩码全量状态读取并显示真实骰子（`骰子N个：<符号串>`）；web 调试端手工构造 `DecisionContext`（`full_state=view`），看不到对方骰子，只显示「引擎视图未提供」。对方手牌两边都只给数量。
 - 名词解释对同一名称最多列 2 个**不同**描述（同文去重），每条尽量标来源 `（来自「X」）`——来源是资产库里 description 提到该名词的卡牌/技能/被动，找不到则标「（另一版本）」；资产库没有「状态↔来源」的真实关联，标签是启发式。
 - `重击`/`下落攻击` 按 wiki 保留，但当前牌组不使用。
-- `dyn_v4` 已按新口径重建（v5：10 strategy + 28 stage_specific）；更早的动态库产物含已否定的 `strat_equipment_timing` 旧文本，不得用于评测。
+- `dyn_v4` 当前是 **v6**（10 strategy + 30 stage_specific）；v7 已由入库门禁拒绝（见 §4.1），文件保留在 `history/`，`library.json` 已回滚到 v6。更早的动态库产物含已否定的 `strat_equipment_timing` 旧文本，不得用于评测。
 
 ## 8. 下一步
 
 1. ~~seeds 1–5 冒烟~~ / ~~评测块 6–10 三组基线~~ / ~~dynamic 两轮~~ 已完成，见 §4.1。
-2. dynamic 逐技能门禁：整库接受时 18 条改写会互相抵消，下一步对候选做
-   `skillloop.gate.paired_delta`，只保留 CI_low>0 的改动；同轮同一 `replaces`
-   冲突要拒绝后者。
+2. ~~dynamic 整库门禁~~ 已实现并用于拒绝 v7（`scripts/skill_gate.py` +
+   `skillloop/admission.py`，CI 里跑 `--verify`）。仍未做的是**逐技能**隔离：
+   目前一次门禁决定整版（12 条改写 + 2 条新增一起过），所以一条坏改写会连累
+   一批好改写；下一步对候选逐条做配对 A/B，只保留 `CI_low>0` 的改动，
+   同一 `replaces` 冲突时拒绝后者。
 3. `reasoning=none` vs `low` 对照（旧结论作废，必须重测）。
 4. 按 50 seeds/关、4–6 workers 跑配对；门控按 `EVAL_PROTOCOL.md §4`。
 5. 任何 prompt 改动：重采两份样本（`reports/prompts/`），并记录 `prompt_version`。

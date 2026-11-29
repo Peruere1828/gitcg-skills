@@ -64,6 +64,7 @@ gitcg-skills/
 ├── envs/ reps/ npc/ coach/ agents/ eval/ common/ web/   # 从上游快照的环境层（见 PROVENANCE）
 ├── skillloop/                 # ★ 本项目新增：技能库/检索/提取/门控/LLM 智能体
 ├── scripts/run_npc_gate.py    # PvE 门禁
+├── scripts/skill_gate.py      # 技能入库门禁（配对 A/B + ledger + CI verify）
 ├── configs/npc/ configs/pools/# 关卡、敌人、卡池
 ├── engine-overlay/            # 引擎 overlay（NPC 敌人卡 + 血量补丁）
 ├── docs/                      # 状态/评测协议/方法/失败/来源

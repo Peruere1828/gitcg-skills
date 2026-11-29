@@ -359,6 +359,40 @@ def paired_rounds(
     )
 
 
+def aggregate_stage_deltas(
+    stage_deltas: Sequence[StageDelta],
+    *,
+    n_pairs: int,
+    dropped: int = 0,
+) -> GateResult:
+    """Turn per-stage deltas into the pre-registered gate result.
+
+    The mean of the per-stage deltas is tested with a t interval over **stages**
+    (df = stages - 1). This is the single implementation of the decision rule;
+    :func:`paired_delta` builds the deltas and calls it, and an admission ledger
+    can be re-verified from its archived ``per_stage`` rows without replaying
+    the games.
+    """
+    values = [item.delta for item in stage_deltas]
+    if not values:
+        raise ValueError("no per-stage deltas")
+    mean_delta = statistics.fmean(values)
+    if len(values) > 1:
+        se = statistics.stdev(values) / math.sqrt(len(values))
+        half = t95(len(values) - 1) * se
+    else:
+        half = float("inf")
+    return GateResult(
+        mean_delta=mean_delta,
+        ci_low=mean_delta - half,
+        ci_high=mean_delta + half,
+        n_stages=len(stage_deltas),
+        n_pairs=int(n_pairs),
+        per_stage=list(stage_deltas),
+        dropped=int(dropped),
+    )
+
+
 def paired_delta(
     rows_a: Sequence[dict[str, Any]],
     rows_b: Sequence[dict[str, Any]],
@@ -388,19 +422,8 @@ def paired_delta(
             StageDelta(stage=stage, n=n, rate_a=rate_a, rate_b=rate_b, delta=statistics.fmean(deltas))
         )
 
-    values = [item.delta for item in stage_deltas]
-    mean_delta = statistics.fmean(values)
-    if len(values) > 1:
-        se = statistics.stdev(values) / math.sqrt(len(values))
-        half = t95(len(values) - 1) * se
-    else:
-        half = float("inf")
-    return GateResult(
-        mean_delta=mean_delta,
-        ci_low=mean_delta - half,
-        ci_high=mean_delta + half,
-        n_stages=len(stage_deltas),
+    return aggregate_stage_deltas(
+        stage_deltas,
         n_pairs=len(shared),
-        per_stage=stage_deltas,
         dropped=len(index_a) + len(index_b) - 2 * len(shared),
     )

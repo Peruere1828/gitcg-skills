@@ -22,4 +22,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install gitcg numpy pytest
       - name: Skill layer unit tests (engine-free)
-        run: python -m pytest -q tests/test_skill_library.py tests/test_skill_gate.py tests/test_skill_agent.py
+        run: python -m pytest -q tests/test_skill_library.py tests/test_skill_gate.py tests/test_skill_admission.py tests/test_skill_agent.py
+      - name: Skill admission gate (ledger must admit the live library version)
+        run: python -m scripts.skill_gate --verify --library data/skills/dyn_v4

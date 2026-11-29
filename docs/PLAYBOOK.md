@@ -25,12 +25,13 @@
 | prompt 样本必须来自 `GITCG_LLM_TRACE` 的 `messages` | 二次渲染会与真实调用漂移，无法审计 |
 | 抽取 `max_tokens≥32768`，length 时翻倍重试一次 | reasoning 与正文共享预算，8192 会稳定截断到 0 候选 |
 | 抽取候选不得改写全局 strategy（单关归纳 → stage_specific） | 全局策略手工维护且无 `conditions.stages` pin；单关建议一旦覆盖会注入所有关卡（见 `docs/failures/extract-overwrote-global-strategy.md`） |
+| 库版本升级必须过 `scripts/skill_gate.py`（配对 A/B，`CI_low>0`，网格完整） | 未过门禁的版本会被 CI 的 `--verify` 拒绝；v7 即在此被拒并回滚到 v6（见 `docs/failures/dynamic-round2-regression.md`） |
+| LLM 组 `cost=$0` / 两臂逐局结果完全相同 ⇒ 先查端点，不当结论 | key 过期会静默回落 expert，门禁现判 `invalid`（见 `docs/failures/gate-zero-cost-run.md`） |
 
 ## 3. 候选方法（未验证）
 
 | 候选 | 设计 | 判据 |
 |---|---|---|
-| 库级配对 A/B 门控 | v_{n+1} vs v_n 同种子配对 | 三星率 Δ 的 CI 下界 > 0 |
 | 批量更新（每 20 局） | 对比每局更新 / 每 20 局 / 认证门控 | 库大小 vs 三星率 |
 | 检索 top-k | 1/3/5/8 | 三星率与 token/局 |
 | 技能表示 | 自然语言 / 结构化 JSON / 两者 | 检索命中率、引用率 |

@@ -1,6 +1,6 @@
 # 005 — dynamic 第二轮原地改写把第一轮收益改没了
 
-- status: open（2026-11-25 实测；机制清楚，缺逐条门禁）
+- status: open（2026-11-25 实测；2026-11-29 由 `scripts/skill_gate.py` 正式判为拒绝并回滚到 v6；仍缺逐技能门禁）
 - 证据：`data/runs/v13_dynamic_v6_s6_10.jsonl`（v6，72.5%）vs
   `data/runs/v13_dynamic_v7_s6_10.jsonl`（v7，63.75%），同 stage/seed 配对，n=80。
   v7 相对 v6：12 负 5 胜，净 −7（p=0.14）；v7 与 `llm_empty` 打平（净 +1，p=1.00）。
@@ -21,7 +21,7 @@ v6 相对 `static` 是 22 胜 4 负（p=0.0005）；v7 掉回 16 胜 5 负（p=0
 
 - 第二轮抽取的输入是 v6 在 seeds 1–5 的 80 局，而 v6 在那块已经 76.25%，
   失败样本更少、更偏（多数是边缘局），写出来的建议针对性下降。
-- 抽取对已有 `stage_specific` 做**原地改写**（20 条），没有逐条证据：
+- 抽取对已有 `stage_specific` 做**原地改写**（12 条）并新增 2 条，没有逐条证据：
   改写直接覆盖第一轮经过样本外验证有效的文本。
 - 只有「整库版本文本」没有「逐技能门禁」，所以一条坏改写和一打好改写无法区分；
   最终净效应是 −7 局。
@@ -29,7 +29,10 @@ v6 相对 `static` 是 22 胜 4 负（p=0.0005）；v7 掉回 16 胜 5 负（p=0
 
 ## 影响面
 
-- `data/skills/dyn_v4` 当前版本是 v7（本轮）。v6 仍可从 `history/` 取回。
+- `data/skills/dyn_v4` 的 `library.json` 已回滚到 **v6**（`admission.json` 的 `current=6`）；
+  v7 保留在 `history/v7.json`，作为负样本。
+- 门禁结论见 [`../../reports/gate/dyn_v4_v6_vs_v7_archived/gate.md`](../../reports/gate/dyn_v4_v6_vs_v7_archived/gate.md)：
+  n=80 配对，Δ=−0.0875，95% CI [−0.190, +0.015]，`CI_low < 0` → 拒绝。
 - 任何引用「dynamic 两轮进化」的结论必须说明第二轮退化，不能只报 v6。
 
 ## 重开条件 / 下一步
