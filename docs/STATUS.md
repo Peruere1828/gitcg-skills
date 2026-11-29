@@ -11,7 +11,7 @@
 | 环境层 | `envs/ reps/ npc/ coach/ agents/ eval/ common/ web/ configs/ engine-overlay/` 原样快照 |
 | conda env | `gitcg-skill`（Python 3.12，`gitcg==0.21.0`，numpy，pytest；**无 torch**） |
 | 算力 | 本机 6C/12T；实验限 6–8 worker，`OMP_NUM_THREADS=1` |
-| LLM | OpenAI 兼容端点，模型 `deepseek-v4.1-flash`；`temperature=0`，对局 `reasoning_effort=none`；**2026-11-29 key 过期（HTTP 401 `api_key_expired`），新的模型 run 需先换 key** |
+| LLM | OpenAI 兼容端点，模型 `deepseek-v4.1-flash`；`temperature=0`，对局 `reasoning_effort=none`；**2026-11-29 key 已更换并验证**（`probe_llm` 3/3，0 错误） |
 
 ## 2. 引擎与血量
 
@@ -103,6 +103,9 @@
 Δ=−0.0875，95% CI [−0.190, +0.015] → **拒绝**，`library.json` 已回滚到 v6（`current=6`）；
 CI 跑 `--verify` 从 ledger 重算每条结论。无模型用量/有 client error 的轮次记为 `invalid`
 （失败见 [`failures/006`](./failures/gate-zero-cost-run.md)）。
+换 key 后的独立实跑（seeds 11–12，2 workers，真实模型，两臂 `llm_errors=0`，$0.27）：
+Δ=−0.0625，95% CI [−0.154, +0.029]，32/32 对——方向与 n=80 一致，见
+[`../reports/gate/dyn_v4_v6_vs_v7_seed11_12/gate.md`](../reports/gate/dyn_v4_v6_vs_v7_seed11_12/gate.md)。
 
 **旧重掷下的评测块**（`v11`，仅历史对照）：
 

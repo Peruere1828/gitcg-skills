@@ -85,7 +85,10 @@ uncletian       5  5  3  5  3      wagner     3  3  3  5  3
 
 结论：**v7 不满足预注册的 `CI_low > 0`，不采纳**；`library.json` 已回滚到 v6，
 `admission.json` 的 `current=6`，v7 保留在 `history/`。
-报告：[`gate/dyn_v4_v6_vs_v7_archived/gate.md`](./gate/dyn_v4_v6_vs_v7_archived/gate.md)。
+独立复核（换 key 后 **实跑**，2 workers，seeds 11–12，两臂 `llm_errors=0`）：
+Δ=−0.0625，95% CI [−0.1535, +0.0285]，32/32 对——方向一致（n=32 不足以独立下结论）。
+报告：[`gate/dyn_v4_v6_vs_v7_archived/gate.md`](./gate/dyn_v4_v6_vs_v7_archived/gate.md)、
+[`gate/dyn_v4_v6_vs_v7_seed11_12/gate.md`](./gate/dyn_v4_v6_vs_v7_seed11_12/gate.md)。
 `python -m scripts.skill_gate --verify` 已接入 CI：从 ledger 的逐关 Δ 重算 CI 并要求
 `library.json == current`。
 
