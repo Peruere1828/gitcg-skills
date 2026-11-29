@@ -26,6 +26,8 @@
 | D16 | 2026-11-25 | PvE 路径（`skillloop.run` / `npc.eval` / `parked`）给 NPC 座位启用引擎 `alwaysOmni`：每轮初始 8 万能骰 | 游戏内 NPC 规则如此；此前 NPC 掷随机骰，所有历史对局与 prompt 样本失真 |
 | D17 | 2026-11-25 | 以 seeds 1–5 三组建立新基线；**旧验收区间（纯脚本 30–45%）作废**，待按新基线重标定 | 现状实测 scripted 63.75%（旧区间来自随机 NPC 骰 + 旧 prompt）；基线见 `reports/baseline_20261125_pve_prompt_v1.md` |
 | D18 | 2026-11-25 | 删除 skill 的 rule 层：库/代码/文档全部移除，规则只保留 system 内置文本；`llm_empty` 改为无库 | 规则与 wiki 文本重复、rule 条目从未进入 rich prompt，保留只会造成口径漂移（rule_equipment 与 GAME_RULES_V2 冲突） |
+| D19 | 2026-11-29 | 库版本准入只走 `scripts/skill_gate.py`（`skillloop/admission.py`）：两臂从 `history/v{n}.json` 物化、各自重规划 loadout、**顺序**执行；判定=网格完整 + 按关配对 `CI_low > 0`；结论写 `admission.json`，拒绝即回滚；CI 跑 `--verify` | 人工拼两个 run 无法防止「用未过门禁的版本」「错配 loadout」「端点失效导致 0 用量」；`failures/005`（改写退化）需要机器可执行的门禁 |
+| D20 | 2026-11-29 | 多轮自进化：评测块固定 seeds 6–10；每轮换新训练块（11–15、16–20、…）避免「训练块已学会、无新失败」；同一时刻 LLM 并发 ≤2；本轮总预算 $5，逐轮记账 | 固定 1–5 时 v6 已 76%，第二轮无新信号（`failures/005`）；新训练块与固定评测块分离，既不污染评测又可持续获得失败样本 |
 
 ## 1. 任务定义
 

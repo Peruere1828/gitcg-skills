@@ -4,7 +4,13 @@ import json
 
 import pytest
 
-from skillloop.library import SkillLibrary, UsageLog, match_context, tokenize
+from skillloop.library import (
+    SkillLibrary,
+    UsageLog,
+    match_context,
+    max_snapshot_version,
+    tokenize,
+)
 from skillloop.schema import Skill, SkillConditions
 
 
@@ -148,3 +154,18 @@ def test_load_drops_legacy_rule_layer_with_one_note(tmp_path, capsys):
     # exactly one note per load, never one per dropped entry
     assert err.count("legacy rule-layer") == 1
     assert "2 legacy rule-layer skill(s)" in err
+
+
+def test_bump_never_reuses_a_rejected_snapshot_version(tmp_path):
+    lib = SkillLibrary.from_skills([_skill("strat_a")], version=6)
+    lib.save(tmp_path, snapshot=True)          # history/v6.json
+    (tmp_path / "history" / "v7.json").write_text('{"library_version": 7, "skills": []}')
+    assert max_snapshot_version(tmp_path) == 7
+
+    # extraction reloads the admitted library (v6) but must bump above v7, so the
+    # rejected candidate's snapshot survives as a negative sample.
+    reloaded = SkillLibrary.load(tmp_path)
+    assert reloaded.version == 6
+    reloaded.version = max(reloaded.version, max_snapshot_version(tmp_path))
+    assert reloaded.bump_version(note="next round") == 8
+    assert json.loads((tmp_path / "history" / "v7.json").read_text())["library_version"] == 7

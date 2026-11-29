@@ -51,6 +51,22 @@ def tokenize(text: str) -> list[str]:
     return tokens
 
 
+def max_snapshot_version(root: str | Path) -> int:
+    """Highest ``history/v{n}.json`` version under ``root`` (0 when none).
+
+    Extraction must not reuse a version number that already has a snapshot: a
+    rejected candidate keeps ``history/v{n}.json`` as a negative sample, so the
+    next round has to start above it.
+    """
+    history = Path(root) / "history"
+    versions = [
+        int(path.stem[1:])
+        for path in history.glob("v*.json")
+        if path.stem[1:].isdigit()
+    ]
+    return max(versions, default=0)
+
+
 def match_context(conditions: SkillConditions, context: dict[str, Any]) -> bool:
     """True when every specified condition holds for ``context``.
 

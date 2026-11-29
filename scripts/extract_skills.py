@@ -546,7 +546,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from common.llm import build_llm_client
     from skillloop.extract import failure_profiles, propose_candidates
-    from skillloop.library import SkillLibrary
+    from skillloop.library import SkillLibrary, max_snapshot_version
 
     rows = [json.loads(line) for line in Path(args.rows).read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = [row for row in rows if not row.get("error") and not row.get("truncated")]
@@ -637,6 +637,11 @@ def main(argv: list[str] | None = None) -> int:
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "n_candidates": len(candidates),
     })
+    # A rejected candidate keeps its snapshot in ``history/`` as a negative
+    # sample; never reuse that number (or any other existing one).
+    existing = max_snapshot_version(out)
+    if existing > library.version:
+        library.version = existing
     library.bump_version(note=f"+{len(candidates)} candidates from {Path(args.rows).name}")
     library.save(out)
     library.save(out, snapshot=True)
