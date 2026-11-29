@@ -1269,3 +1269,23 @@ def test_select_stages_keeps_only_requested_profiles():
     profiles = [SimpleNamespace(stage="blanche"), SimpleNamespace(stage="chefmao")]
     assert [p.stage for p in select_stages(profiles, [])] == ["blanche", "chefmao"]
     assert [p.stage for p in select_stages(profiles, ["chefmao", " "])] == ["chefmao"]
+
+
+def test_replacement_target_can_be_disabled():
+    from scripts.extract_skills import replacement_target
+    from skillloop.library import SkillLibrary
+    from skillloop.schema import Skill, SkillConditions
+
+    lib = SkillLibrary.from_skills([
+        Skill(
+            skill_id="skill_blanche", skill_name="b", description="d",
+            layer="stage_specific", conditions=SkillConditions(stages=("blanche",)),
+        )
+    ], version=1)
+    candidate = Skill(
+        skill_id="candidate_blanche", skill_name="c", description="e",
+        layer="stage_specific", conditions=SkillConditions(stages=("blanche",)),
+        replaces="skill_blanche",
+    )
+    assert replacement_target(candidate, lib) == "skill_blanche"
+    assert replacement_target(candidate, lib, allow=False) == ""

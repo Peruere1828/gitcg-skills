@@ -439,7 +439,7 @@ def backfill_stage_specific_stages(library: Any, stages: Sequence[str]) -> list[
     return sorted(changed)
 
 
-def replacement_target(skill: Any, library: Any) -> str:
+def replacement_target(skill: Any, library: Any, *, allow: bool = True) -> str:
     """The existing id this candidate may rewrite, or ``""`` to add it as new.
 
     ``parse_skills`` only checks that ``replaces`` **exists** (B6). That is not
@@ -458,6 +458,8 @@ def replacement_target(skill: Any, library: Any) -> str:
     Anything else is reported on stderr and the candidate is written as a new
     skill (the ``replaces`` field is cleared by the caller).
     """
+    if not allow:
+        return ""
     target_id = str(getattr(skill, "replaces", "") or "")
     if not target_id:
         return ""
@@ -554,6 +556,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--max-replays", type=int, default=2,
                     help="representative game traces per stage (max 2: one loss + one 3★)")
+    ap.add_argument("--no-replaces", action="store_true",
+                    help="ignore the model's `replaces`: every candidate is added as a "
+                         "new skill (a controlled variant of the rewrite policy)")
     ap.add_argument("--only-stages", default="",
                     help="comma-separated stage names; extract only for these (default: all)")
     ap.add_argument("--dry-run", action="store_true", help="print candidates, do not write")
@@ -637,7 +642,7 @@ def main(argv: list[str] | None = None) -> int:
         skill.status = "active"          # active only in this new version; the gate decides
         # B6/B7: only a same-layer (and, for stage_specific, same-stage) target
         # may be rewritten in place; anything else becomes a new skill.
-        target = replacement_target(skill, library)
+        target = replacement_target(skill, library, allow=not args.no_replaces)
         skill.replaces = target
         if target:
             # B6: the model declared this rule a replacement. Rewrite that skill
