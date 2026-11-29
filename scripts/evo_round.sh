@@ -19,6 +19,7 @@ ROUND=${1:?usage: evo_round.sh ROUND TRAIN_SEEDS [GATE_SEEDS] [ONLY_STAGES]}
 TRAIN=${2:?missing training seeds}
 GATE=${3:-6,7,8,9,10}
 ONLY=${4:-}
+NO_REPLACES=${NO_REPLACES:-0}
 PY=${PY:-/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python}
 export OMP_NUM_THREADS=1
 LIB=data/skills/dyn_v4
@@ -69,6 +70,9 @@ fi
 EXTRACT_ARGS=(--rows "$TRAIN_OUT" --base "$LIB" --out "$LIB")
 if [ -n "$ONLY" ]; then
   EXTRACT_ARGS+=(--only-stages "$ONLY")
+fi
+if [ "$NO_REPLACES" = "1" ]; then
+  EXTRACT_ARGS+=(--no-replaces)
 fi
 "$PY" -m scripts.extract_skills "${EXTRACT_ARGS[@]}" > "$EXTRACT_LOG" 2>&1
 EXTRACT_RC=$?
