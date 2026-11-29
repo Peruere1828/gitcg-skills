@@ -402,6 +402,19 @@ def relevant_existing_skills(
     )[:cap]
 
 
+def select_stages(profiles: Sequence[Any], only: Sequence[str]) -> list[Any]:
+    """Keep profiles for ``only`` (empty = all).
+
+    Version-level gating rejects packages whose gains and losses cancel
+    (``failures/005``); one way to shrink the package is to extract only for the
+    stages that actually failed in the training block.
+    """
+    allowed = {str(name).strip() for name in only if str(name).strip()}
+    if not allowed:
+        return list(profiles)
+    return [profile for profile in profiles if profile.stage in allowed]
+
+
 def backfill_stage_specific_stages(library: Any, stages: Sequence[str]) -> list[str]:
     """Pin ``stage_specific`` skills to the stage encoded in their id suffix.
 
@@ -541,6 +554,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--max-replays", type=int, default=2,
                     help="representative game traces per stage (max 2: one loss + one 3★)")
+    ap.add_argument("--only-stages", default="",
+                    help="comma-separated stage names; extract only for these (default: all)")
     ap.add_argument("--dry-run", action="store_true", help="print candidates, do not write")
     args = ap.parse_args(argv)
 
@@ -562,6 +577,14 @@ def main(argv: list[str] | None = None) -> int:
         round_caps_by_stage=stage_round_caps(),
         max_replays=args.max_replays,
     )
+
+    only = [item for item in args.only_stages.split(",") if item.strip()]
+    if only:
+        profiles = select_stages(profiles, only)
+        if not profiles:
+            raise SystemExit(f"--only-stages {args.only_stages!r} matched no failing stage")
+        print(f"[extract] restricted to {len(profiles)} stage(s): "
+              f"{', '.join(profile.stage for profile in profiles)}")
 
     base_path = Path(args.base)
     library = SkillLibrary.load(base_path) if (base_path / "library.json").exists() else SkillLibrary()

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One self-evolution round: train -> extract -> gate -> (accept: plan loadouts).
 #
-#   scripts/evo_round.sh 3 11,12,13,14,15 [6,7,8,9,10]
+#   scripts/evo_round.sh 3 11,12,13,14,15 [6,7,8,9,10] [auto|stage,...]
 #
 # Protocol (PLAN D20 / EVAL_PROTOCOL §4.2):
 #   * the gate always compares on the fixed evaluation block (default 6-10);
@@ -15,9 +15,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-ROUND=${1:?usage: evo_round.sh ROUND TRAIN_SEEDS [GATE_SEEDS]}
+ROUND=${1:?usage: evo_round.sh ROUND TRAIN_SEEDS [GATE_SEEDS] [ONLY_STAGES]}
 TRAIN=${2:?missing training seeds}
 GATE=${3:-6,7,8,9,10}
+ONLY=${4:-}
 PY=${PY:-/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python}
 export OMP_NUM_THREADS=1
 LIB=data/skills/dyn_v4
@@ -47,9 +48,29 @@ fi
 TRAIN_SPENT=$(grep -o '"spent_usd": [0-9.]*' "$TRAIN_LOG" | tail -1 | cut -d' ' -f2)
 echo "[evo] trained: $(wc -l < "$TRAIN_OUT") games, \$$TRAIN_SPENT"
 
-# 2) extract a candidate version (never reuses an existing history/vN.json)
-"$PY" -m scripts.extract_skills \
-  --rows "$TRAIN_OUT" --base "$LIB" --out "$LIB" > "$EXTRACT_LOG" 2>&1
+# 2) extract a candidate version (never reuses an existing history/vN.json).
+#    ``auto`` restricts extraction to the stages that failed this training block,
+#    so the candidate is a small package instead of ~18 mixed rewrites.
+if [ "$ONLY" = "auto" ]; then
+  ONLY=$("$PY" -c '
+import collections, json, sys
+rows = [json.loads(line) for line in open(sys.argv[1])]
+per = collections.defaultdict(lambda: [0, 0])
+for row in rows:
+    bucket = per[row["stage"]]
+    bucket[0] += bool(row["three_star"])
+    bucket[1] += 1
+weak = sorted((s for s, (w, n) in per.items() if w / n < 0.6),
+              key=lambda s: (per[s][0] / per[s][1], s))
+print(",".join(weak[:4]))
+' "$TRAIN_OUT")
+  echo "[evo] weak stages (3-star < 60%, max 4): ${ONLY:-none}"
+fi
+EXTRACT_ARGS=(--rows "$TRAIN_OUT" --base "$LIB" --out "$LIB")
+if [ -n "$ONLY" ]; then
+  EXTRACT_ARGS+=(--only-stages "$ONLY")
+fi
+"$PY" -m scripts.extract_skills "${EXTRACT_ARGS[@]}" > "$EXTRACT_LOG" 2>&1
 EXTRACT_RC=$?
 if [ "$EXTRACT_RC" -ne 0 ]; then
   echo "[evo] extraction failed (exit $EXTRACT_RC); see $EXTRACT_LOG"; exit 2

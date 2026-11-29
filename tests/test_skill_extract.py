@@ -679,6 +679,7 @@ def test_relevant_existing_skills_chefmao_keeps_generics_and_full_sentences():
     from pathlib import Path
 
     from scripts.extract_skills import (
+    select_stages,
         relevant_existing_skills,
         stage_context,
         stage_objectives,
@@ -1258,3 +1259,13 @@ def test_propose_candidates_caps_retry_budget_and_skips_still_truncated_stage(ca
     assert [skill.skill_id.endswith("_timmie") for skill in skills] == [True]
     err = capsys.readouterr().err
     assert "still truncated after retry" in err and "skipping this stage" in err
+
+
+def test_select_stages_keeps_only_requested_profiles():
+    from types import SimpleNamespace
+
+    from scripts.extract_skills import select_stages
+
+    profiles = [SimpleNamespace(stage="blanche"), SimpleNamespace(stage="chefmao")]
+    assert [p.stage for p in select_stages(profiles, [])] == ["blanche", "chefmao"]
+    assert [p.stage for p in select_stages(profiles, ["chefmao", " "])] == ["chefmao"]
