@@ -103,6 +103,12 @@
 Δ=−0.0875，95% CI [−0.190, +0.015] → **拒绝**，`library.json` 已回滚到 v6（`current=6`）；
 CI 跑 `--verify` 从 ledger 重算每条结论。无模型用量/有 client error 的轮次记为 `invalid`
 （失败见 [`failures/006`](./failures/gate-zero-cost-run.md)）。
+**自进化 campaign（2026-11-29，4 轮，$4.09）**：训练块每轮更新（11–15、16–20、21–25、26–30），
+评测块固定 6–10。4 个候选全部被门禁拒绝：v8 −0.0125、v9 −0.0625、v10 **+0.0625**
+（CI [−0.022, +0.147]）、v11 +0.0125；`current` 仍为 **v6**。
+靶向抽取（只对训练块 3★<60% 的关卡写候选）把 18 条混改缩到 8 条，v10 净 +5 局但仍未过线。
+见 [`../reports/evolution_campaign_20261129.md`](../reports/evolution_campaign_20261129.md)。
+
 换 key 后的独立实跑（seeds 11–12，2 workers，真实模型，两臂 `llm_errors=0`，$0.27）：
 Δ=−0.0625，95% CI [−0.154, +0.029]，32/32 对——方向与 n=80 一致，见
 [`../reports/gate/dyn_v4_v6_vs_v7_seed11_12/gate.md`](../reports/gate/dyn_v4_v6_vs_v7_seed11_12/gate.md)。
