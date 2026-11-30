@@ -451,6 +451,47 @@ def record_transition(
     return entry
 
 
+def record_confirmation(
+    library_root: str | Path,
+    *,
+    base_version: int,
+    candidate_version: int,
+    result: dict[str, Any],
+    seeds: Sequence[int],
+    group: str,
+    arms: dict[str, Any],
+    report: str | None = None,
+) -> dict[str, Any]:
+    """Append an *eval* look without touching ``current``.
+
+    Validation admits; eval only reports. Keeping them in separate lists means a
+    reused eval block can never silently promote a version, and the ledger still
+    has the numbers for the final claim.
+    """
+    ledger = _read_ledger(library_root)
+    ledger["library"] = _display_path(library_root)
+    entry = {
+        "from": int(base_version),
+        "to": int(candidate_version),
+        "accepted": bool(result["accept"]),
+        "evaluated_at": _now(),
+        "seeds": [int(seed) for seed in seeds],
+        "group": group,
+        "n_pairs": result["n_pairs"],
+        "n_stages": result["n_stages"],
+        "grid_complete": bool(result.get("grid_complete", True)),
+        "reason": result["reason"],
+        "gate": result["gate"],
+        "rounds_gate": result["rounds_gate"],
+        "arms": arms,
+        "report": report,
+    }
+    ledger.setdefault("confirmations", []).append(entry)
+    ledger["updated_at"] = _now()
+    _write_ledger(library_root, ledger)
+    return entry
+
+
 def current_version(library_root: str | Path) -> int | None:
     """The version the ledger admits (``None`` before the first gated transition)."""
     return _read_ledger(library_root).get("current")
@@ -491,7 +532,7 @@ def verify_ledger(library_root: str | Path) -> tuple[bool, list[str]]:
     if live != current:
         messages.append(f"library.json is v{live} but the ledger admits v{current}")
 
-    for entry in ledger.get("transitions", []):
+    for entry in list(ledger.get("transitions", [])) + list(ledger.get("confirmations", [])):
         gate_payload = entry.get("gate") or {}
         try:
             deltas = [

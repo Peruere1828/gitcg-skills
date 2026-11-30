@@ -103,6 +103,12 @@
 Δ=−0.0875，95% CI [−0.190, +0.015] → **拒绝**，`library.json` 已回滚到 v6（`current=6`）；
 CI 跑 `--verify` 从 ledger 重算每条结论。无模型用量/有 client error 的轮次记为 `invalid`
 （失败见 [`failures/006`](./failures/gate-zero-cost-run.md)）。
+**2026-12-01 试点（lan，1 关，$2.94）**：链路（训练→抽取→验证→评测→回滚/verify）全部可用；
+候选 v12 在 20 seeds 上两次 +0.30，100 seeds 上只有 +0.06（p=0.14，未确认）；
+v10 的 lan 包 100 seeds 上 −0.13（有害）、chefmao +0.04（无效）。
+**Phase 1 暂不启动**。见 [`../reports/pilot_20261130.md`](../reports/pilot_20261130.md) 与
+[`failures/007`](./failures/small-sample-targeted-candidate.md)。
+
 **自进化 campaign（2026-11-29，4 轮，$4.09）**：训练块每轮更新（11–15、16–20、21–25、26–30），
 评测块固定 6–10。4 个候选全部被门禁拒绝：v8 −0.0125、v9 −0.0625、v10 **+0.0625**
 （CI [−0.022, +0.147]）、v11 +0.0125；`current` 仍为 **v6**。

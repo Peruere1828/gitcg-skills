@@ -1,0 +1,127 @@
+{
+  "tag": "p0a_eval",
+  "library": "data/skills/dyn_v4",
+  "base_version": 6,
+  "candidate_version": 12,
+  "seeds": [
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    276,
+    277,
+    278,
+    279,
+    280
+  ],
+  "stages": [
+    "lan"
+  ],
+  "diff": {
+    "added": [],
+    "changed": [
+      {
+        "skill_id": "7_lan",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      },
+      {
+        "skill_id": "skill_lan",
+        "layer": "stage_specific",
+        "fields": [
+          "description",
+          "conditions"
+        ]
+      }
+    ],
+    "removed": []
+  },
+  "arms": {
+    "a": {
+      "group": "dynamic",
+      "version": 6,
+      "library": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/libs/v6",
+      "loadout": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/loadouts/a",
+      "rows": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/rows/a.jsonl (20 rows)",
+      "log": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/logs/a.log"
+    },
+    "b": {
+      "group": "dynamic",
+      "version": 12,
+      "library": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/libs/v12",
+      "loadout": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/loadouts/b",
+      "rows": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/rows/b.jsonl (20 rows)",
+      "log": "/home/ubuntuaaa/projects/gitcg-skills/data/gate/p0a_eval/logs/b.log"
+    }
+  },
+  "result": {
+    "accept": false,
+    "invalid": false,
+    "grid_complete": true,
+    "verdict": "reject",
+    "reason": "only 1 stage(s); the t interval needs >= 2; CI_low=-inf is not > 0",
+    "gate": {
+      "mean_delta": 0.3,
+      "ci_low": -Infinity,
+      "ci_high": Infinity,
+      "n_stages": 1,
+      "n_pairs": 20,
+      "dropped_pairs": 0,
+      "accept": false,
+      "per_stage": [
+        {
+          "stage": "lan",
+          "n": 20,
+          "rate_a": 0.65,
+          "rate_b": 0.95,
+          "delta": 0.3
+        }
+      ]
+    },
+    "rounds_gate": {
+      "mean_delta": -0.3077,
+      "ci_low": null,
+      "ci_high": null,
+      "n_stages": 1,
+      "n_pairs": 13,
+      "n_dropped": 7,
+      "n_all_pairs": 20,
+      "n_rounds_pairs": 20,
+      "dropped_not_three_star": 7,
+      "dropped_missing_rounds": 0,
+      "insufficient": true,
+      "reason": "needs at least 2 stages and 5 paired three-star games; got 1 stage(s) and 13 pair(s)",
+      "accept": false,
+      "mean_rounds_a": 5.05,
+      "mean_rounds_b": 4.2,
+      "mean_rounds_delta": -0.85,
+      "per_stage": [
+        {
+          "stage": "lan",
+          "n": 13,
+          "rounds_a": 4.6154,
+          "rounds_b": 4.3077,
+          "delta": -0.3077
+        }
+      ]
+    },
+    "n_pairs": 20,
+    "n_expected_pairs": 20,
+    "n_stages": 1
+  },
+  "rolled_back": false
+}

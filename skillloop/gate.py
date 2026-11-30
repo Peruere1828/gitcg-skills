@@ -215,6 +215,152 @@ class RoundsGateResult:
         return "\n".join(lines)
 
 
+@dataclass
+class McNemarResult:
+    """Exact paired test for one stage (the unit a package is judged on)."""
+
+    stage: str
+    n: int
+    wins_a: int
+    wins_b: int
+    d10: int          # a wins, b loses
+    d01: int          # b wins, a loses
+    delta: float      # rate_b - rate_a
+    p_one_sided: float  # H1: b > a
+    p_two_sided: float
+
+    @property
+    def accept(self) -> bool:
+        return self.p_one_sided < 0.025
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "stage": self.stage,
+            "n": self.n,
+            "wins_a": self.wins_a,
+            "wins_b": self.wins_b,
+            "d10": self.d10,
+            "d01": self.d01,
+            "delta": round(self.delta, 4),
+            "p_one_sided": round(self.p_one_sided, 6),
+            "p_two_sided": round(self.p_two_sided, 6),
+        }
+
+
+def _binom_tail(k: int, n: int) -> float:
+    """P(X >= k) for X ~ Binomial(n, 0.5), exact."""
+    if k <= 0:
+        return 1.0
+    if k > n:
+        return 0.0
+    return sum(math.comb(n, i) for i in range(k, n + 1)) / (2 ** n)
+
+
+def paired_mcnemar(
+    rows_a: Sequence[dict[str, Any]],
+    rows_b: Sequence[dict[str, Any]],
+    *,
+    stage: str | None = None,
+) -> McNemarResult:
+    """Exact McNemar on one stage's paired ``(seed)`` games.
+
+    Used for per-package attribution: a package changes one stage, so the honest
+    unit is that stage's seeds, not a mean over 16 stages (which dilutes a
+    stage-local effect by 1/16 and pays ``t(K-1)``).
+    """
+    index_a = _index(rows_a, "three_star")
+    index_b = _index(rows_b, "three_star")
+    shared = [(st, seed) for (st, seed) in sorted(set(index_a) & set(index_b))
+              if stage is None or st == stage]
+    if not shared:
+        raise ValueError("no shared (stage, seed) pairs for the requested stage")
+    d10 = sum(1 for key in shared if index_a[key] and not index_b[key])
+    d01 = sum(1 for key in shared if index_b[key] and not index_a[key])
+    n = len(shared)
+    wins_a = sum(1 for key in shared if index_a[key])
+    wins_b = sum(1 for key in shared if index_b[key])
+    discordant = d10 + d01
+    one = _binom_tail(d01, discordant) if discordant else 1.0
+    two = min(1.0, 2 * min(one, _binom_tail(d10, discordant))) if discordant else 1.0
+    return McNemarResult(
+        stage=stage or shared[0][0],
+        n=n,
+        wins_a=wins_a,
+        wins_b=wins_b,
+        d10=d10,
+        d01=d01,
+        delta=(wins_b - wins_a) / n,
+        p_one_sided=one,
+        p_two_sided=two,
+    )
+
+
+@dataclass
+class TauEstimate:
+    """Between-stage heterogeneity of a candidate's true effect (moments)."""
+
+    n_stages: int
+    k: float
+    q: float
+    var_obs: float
+    noise: float
+    tau: float
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "n_stages": self.n_stages,
+            "k_per_stage": round(self.k, 3),
+            "q": round(self.q, 4),
+            "var_obs": round(self.var_obs, 5),
+            "noise": round(self.noise, 5),
+            "tau": round(self.tau, 4),
+        }
+
+
+def estimate_tau(
+    rows_a: Sequence[dict[str, Any]],
+    rows_b: Sequence[dict[str, Any]],
+) -> TauEstimate:
+    """Method-of-moments estimate of the between-stage effect heterogeneity.
+
+    For each stage the paired delta and its binomial variance are computed from
+    the discordant counts; ``tau^2 = var(observed stage deltas) - mean(noise)``.
+    This is a planning parameter (it only has 16 stages of information), not a
+    model fit.
+    """
+    index_a = _index(rows_a, "three_star")
+    index_b = _index(rows_b, "three_star")
+    per: dict[str, list[tuple[int, int]]] = {}
+    for (stage, _seed) in sorted(set(index_a) & set(index_b)):
+        a, b = index_a[(stage, _seed)], index_b[(stage, _seed)]
+        per.setdefault(stage, []).append((int(bool(a)), int(bool(b))))
+    if not per:
+        raise ValueError("no shared (stage, seed) pairs")
+    deltas: list[float] = []
+    noises: list[float] = []
+    discordant = 0
+    total = 0
+    for pairs in per.values():
+        n = len(pairs)
+        d10 = sum(1 for a, b in pairs if a and not b)
+        d01 = sum(1 for a, b in pairs if b and not a)
+        delta = (d01 - d10) / n
+        deltas.append(delta)
+        noises.append(((d10 + d01) / n - delta * delta) / n)
+        discordant += d10 + d01
+        total += n
+    var_obs = statistics.pvariance(deltas)
+    mean_noise = statistics.fmean(noises)
+    return TauEstimate(
+        n_stages=len(deltas),
+        k=total / len(deltas),
+        q=discordant / total,
+        var_obs=var_obs,
+        noise=mean_noise,
+        tau=math.sqrt(max(0.0, var_obs - mean_noise)),
+    )
+
+
 def _round_or_none(value: float | None) -> float | None:
     return None if value is None else round(float(value), 4)
 

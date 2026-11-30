@@ -43,6 +43,7 @@ from skillloop.admission import (
     materialize_version,
     parse_seeds,
     plan_arm_loadouts,
+    record_confirmation,
     record_transition,
     rollback,
     run_arm,
@@ -175,6 +176,9 @@ def _write_report(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", default="data/skills/dyn_v4")
+    parser.add_argument("--role", choices=("validation", "eval"), default="validation",
+                        help="validation admits and moves current; eval only records a "
+                             "confirmation (never promotes; rollback only on clear harm)")
     parser.add_argument("--verify", action="store_true",
                         help="offline CI check: live library.json must be the admitted version")
     parser.add_argument("--base-version", type=int, default=None)
@@ -347,8 +351,15 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
 
+    harmful = (
+        result["gate"].get("ci_high") is not None and result["gate"]["ci_high"] < 0
+    )
+    should_rollback = (
+        (args.role == "validation" and not result["accept"])
+        or (args.role == "eval" and harmful)
+    )
     rolled_back = False
-    if not result["accept"] and not result.get("invalid") and args.rollback_on_reject:
+    if should_rollback and not result.get("invalid") and args.rollback_on_reject:
         admitted = current_version(library)
         if admitted is None or admitted == args.base_version:
             rollback(library, args.base_version)
@@ -396,17 +407,19 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if not args.no_record and not result.get("invalid"):
-        record_transition(
-            library,
+        recorder = record_confirmation if args.role == "eval" else record_transition
+        kwargs = dict(
             base_version=args.base_version,
             candidate_version=args.candidate_version,
             result=result,
             seeds=seeds,
             group=args.group,
             arms=arms,
-            diff=diff,
             report=_rel(report_md),
         )
+        if args.role == "validation":
+            kwargs["diff"] = diff
+        recorder(library, **kwargs)
 
     gate = result["gate"]
     print(

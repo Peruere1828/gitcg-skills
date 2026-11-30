@@ -1,0 +1,47 @@
+{
+  "tag": "p0a_val_pkgreplay",
+  "stage": "lan",
+  "seeds": [
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    250,
+    251,
+    252,
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260
+  ],
+  "alpha": 0.025,
+  "accept": false,
+  "result": {
+    "stage": "lan",
+    "n": 20,
+    "wins_a": 12,
+    "wins_b": 18,
+    "d10": 1,
+    "d01": 7,
+    "delta": 0.3,
+    "p_one_sided": 0.035156,
+    "p_two_sided": 0.070312
+  },
+  "arms": {
+    "a": {
+      "rows": "data/gate/p0a_val/rows/a.jsonl"
+    },
+    "b": {
+      "rows": "data/gate/p0a_val/rows/b.jsonl"
+    }
+  }
+}

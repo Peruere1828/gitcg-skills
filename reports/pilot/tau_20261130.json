@@ -1,0 +1,58 @@
+{
+  "gates": {
+    "v7": {
+      "n_stages": 16,
+      "k_per_stage": 5.0,
+      "q": 0.2125,
+      "var_obs": 0.03484,
+      "noise": 0.034,
+      "tau": 0.029
+    },
+    "v8": {
+      "n_stages": 16,
+      "k_per_stage": 5.0,
+      "q": 0.2625,
+      "var_obs": 0.05234,
+      "noise": 0.042,
+      "tau": 0.1017
+    },
+    "v9": {
+      "n_stages": 16,
+      "k_per_stage": 5.0,
+      "q": 0.1875,
+      "var_obs": 0.04359,
+      "noise": 0.028,
+      "tau": 0.1249
+    },
+    "v10": {
+      "n_stages": 16,
+      "k_per_stage": 5.0,
+      "q": 0.1875,
+      "var_obs": 0.02359,
+      "noise": 0.032,
+      "tau": 0.0
+    },
+    "v11": {
+      "n_stages": 16,
+      "k_per_stage": 5.0,
+      "q": 0.2875,
+      "var_obs": 0.07734,
+      "noise": 0.042,
+      "tau": 0.188
+    },
+    "v7_2w": {
+      "n_stages": 16,
+      "k_per_stage": 2.0,
+      "q": 0.125,
+      "var_obs": 0.02734,
+      "noise": 0.04688,
+      "tau": 0.0
+    }
+  },
+  "pooled": {
+    "n_gates": 6,
+    "mean_var_obs": 0.04318,
+    "mean_noise": 0.03748,
+    "tau": 0.0755
+  }
+}

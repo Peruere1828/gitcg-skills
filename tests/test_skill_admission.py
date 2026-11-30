@@ -340,3 +340,39 @@ def test_cli_refuses_to_record_an_invalid_run(tmp_path, capsys):
     assert SkillLibrary.load(root).version == 7          # invalid run must not roll back
     report = tmp_path / "reports" / "invalid" / "gate.md"
     assert "无效运行" in report.read_text(encoding="utf-8")
+
+
+def test_cli_eval_role_records_but_never_promotes(tmp_path):
+    root = tmp_path / "lib"
+    _library(root, 6)
+    _library(root, 7, extra={"skill_new": "new"})
+    rows_a = tmp_path / "a.jsonl"
+    rows_b = tmp_path / "b.jsonl"
+    rows_a.write_text("\n".join(json.dumps(row) for row in _grid({s: 0 for s in STAGES})), encoding="utf-8")
+    rows_b.write_text("\n".join(json.dumps(row) for row in _grid({s: 1 for s in STAGES})), encoding="utf-8")
+
+    # a validation look first (identical arms -> reject) seeds current=6
+    assert skill_gate.main([
+        "--library", str(root), "--role", "validation",
+        "--base-version", "6", "--candidate-version", "7",
+        "--seeds", "1,2", "--stages", ",".join(STAGES),
+        "--rows-a", str(rows_a), "--rows-b", str(rows_a),
+        "--out", str(tmp_path / "reports"), "--tag", "seed",
+        "--allow-zero-cost", "--rollback-on-reject",
+    ]) == 1
+
+    code = skill_gate.main([
+        "--library", str(root), "--role", "eval",
+        "--base-version", "6", "--candidate-version", "7",
+        "--seeds", "1,2", "--stages", ",".join(STAGES),
+        "--rows-a", str(rows_a), "--rows-b", str(rows_b),
+        "--out", str(tmp_path / "reports"), "--tag", "eval",
+        "--allow-zero-cost",
+    ])
+    assert code == 0
+    ledger = json.loads((root / "admission.json").read_text(encoding="utf-8"))
+    assert ledger["current"] == 6                     # eval never promotes
+    assert len(ledger["transitions"]) == 1            # the seeding validation look
+    assert len(ledger["confirmations"]) == 1
+    assert ledger["confirmations"][0]["accepted"] is True
+    assert verify_ledger(root)[0] is True
