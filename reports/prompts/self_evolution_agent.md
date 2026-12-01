@@ -202,7 +202,9 @@ PAT 只在宿主内存，不进 daemon env；子进程 env 清洗 `QODER*`/`GITC
 
 `data/qoder/proposals/smoke_experiment/`：
 
-- 8 turns、85.62 s、5.7968 credits、`subtype=success`；
+- 另一次常规分析：16 turns、232.48 s、11.9865 credits、`subtype=success`，
+  产出 11.8 KB `proposal.json`；
+- 强制实验的 8-turn 运行：85.62 s、5.7968 credits、`subtype=success`；
 - `gitcg_run` 实测：`--stages timmie --deck superconduct_aggro --seeds 11
   --policy expert:superconduct_aggro --workers 1` → **exit 0，2.75 s**；
 - 提案含 3 条 timmie 候选、1 条实验记录、后续动作；
