@@ -149,7 +149,7 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | 抽取 | 同一 bridge，`effort=high`；timmie 1 call → 2 candidates，4.10 credits |
 | 自进化分析 | `scripts/qoder_evolve.py` + `tools/qoder/evolve.mjs`：16 turns / 232 s / 11.99 credits；强制实验 `gitcg_run` 真实 `npc.eval` exit 0（2.75 s） |
 | 小规模自进化 | 2 关（blanche/chefmao）× 5 seeds × 2 轮：R1 blanche +0.05（p=0.5）、chefmao −0.30（p=0.996，有害）；R2 blanche +0.05、chefmao +0.20→40 seeds +0.125（p=0.113）；**0 采纳**；真实库/ledger 未变（见 [`failures/008`](./failures/008-qoder-small-evolution-package.md)） |
-| 基线对照 | Qoder `llm_empty` 5/20、`static` 7/20（4 关 × seeds 11–15；0 errors；115/108 s；52.7/39.7 credits） |
+| 基线对照 | Qoder `llm_empty` 5/20、`static` 7/20（4 关 × seeds 11–15；0 errors；115/108 s；52.7/39.7 credits）；配对 Δ=+0.10，p=0.363，不显著 |
 | 记账 | 行/meta：`provider=qoder_sdk`、`credits`、`temperature_control=false`；`admission` 接受 `credits>0` 作为模型用量 |
 | 限制 | Qoder 无 `temperature`、tokens=0；**不能与 `deepseek-v4.1-flash` 历史配对**；`max_tokens` 不生效 |
 | 密钥 | PAT 在 `.secrets/qoder_pat`（0600，gitignored），从 `/home/ubuntuaaa/projects/tmp/key.txt` 复制；npm 包只在 `tools/qoder/`，不进 global |

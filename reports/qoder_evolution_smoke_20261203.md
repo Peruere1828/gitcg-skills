@@ -13,9 +13,9 @@
 | llm_empty | 1/5 | 0/5 | 3/5 | 1/5 | **5/20** | 440 | 0 | 115.0 s | 52.741 |
 | static | 2/5 | 2/5 | 2/5 | 1/5 | **7/20** | 423 | 0 | 107.9 s | 39.658 |
 
-同 seeds 下 static 净 +2/20（blanche +1、chefmao +2、shitou −1、timmie 0）；
-4 关 × 5 seeds 的样本太小，不做显著性结论。两组的 prompt/token 字段都是 0，
-只有 credits；`llm_errors=0`。
+同 seeds 配对：static 净 +2/20（Δ=+0.10；d10=3、d01=5；精确单侧 p=0.363，
+近似 95% CI ≈ [−0.17, +0.37]）——**不显著**。分关：blanche +1、chefmao +2、
+shitou −1、timmie 0。两组的 prompt/token 字段都是 0，只有 credits；`llm_errors=0`。
 
 ## 2. 两轮小规模自进化
 
