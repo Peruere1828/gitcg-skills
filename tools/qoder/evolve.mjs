@@ -34,10 +34,11 @@ import {
   runInspect,
   searchWorkspace,
 } from "./sandbox.mjs";
-import { formatIssues, validateDiagnosis, validateProposal } from "./schema.mjs";
+import { formatIssues, loadRows, validateDiagnosis, validateProposal } from "./schema.mjs";
 import { explorePrompt, proposePrompt } from "./prompts.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const readTraceSeeds = new Set();
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(`--${name}`);
@@ -238,7 +239,9 @@ function inspectTools() {
         ];
         if (offset !== undefined) args.push("--offset", String(offset));
         if (limit !== undefined) args.push("--limit", String(limit));
-        return inspectResult(await runInspect(args));
+        const result = await runInspect(args);
+        if (result.exit === 0) readTraceSeeds.add(`${stage}:${Number(seed)}`);
+        return inspectResult(result);
       },
     ),
     tool(
@@ -296,9 +299,25 @@ function gitcgTool() {
 function writeDiagnosisTool() {
   return tool(
     "write_diagnosis",
-    "Validate and write diagnosis.json. Returns the exact issue list if the schema/evidence is invalid.",
+    "Validate and write diagnosis.json. Requires read_trace for every traceable case (up to 10) first.",
     { diagnosis: z.record(z.string(), z.any()) },
     async ({ diagnosis: value }) => {
+      const traceable = [...loadRows(rowsPath).entries()]
+        .filter(([, row]) => (row.trace?.length || row.decision_views?.length))
+        .slice(0, 10)
+        .map(([key]) => key);
+      const missing = traceable.filter((key) => !readTraceSeeds.has(key));
+      if (missing.length) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `read_trace missing for: ${missing.join(", ")}. Read every traceable case (up to 10) before write_diagnosis.`,
+            },
+          ],
+          isError: true,
+        };
+      }
       const checked = validateDiagnosis(value, { rowsPath });
       if (!checked.ok) {
         return {

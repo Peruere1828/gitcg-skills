@@ -225,6 +225,14 @@ python -m scripts.apply_qoder_proposal \
 如果要它们的决策 trace，必须用 `--trace` 重跑（新评估，不是训练）。同策略 Qoder 的
 可读 trace 目前仍是 seeds 11–20 这 10 局。
 
+**Leakage caveat（2026-12-03 后续）**：v3 的 140 局语料把 41–140 的逐 seed 结局放进了
+agent 的 case index，而 v3 的 40-seed gate 又用 41–80；即使 agent 没读这些局的 trace，
+`3★/失败` 的逐局结局仍然是验证信息，v3 的 p=0.1094 可能偏乐观。只用 10 条训练 trace
+（seeds 11–20）、在 91–140 上做 50-seed 验证的 v5 结果：base 6/50 vs candidate 9/50，
+p=0.2905，α=0.025 和 α=0.05 都拒绝。验证/eval seeds 的 trace 和 outcome 都不应进
+候选生成；需要 prevalence 时只用训练块或独立种子块的聚合统计。
+见 [`qoder_10trace_50seed_20261203.md`](./qoder_10trace_50seed_20261203.md)。
+
 ## 8. 限制
 
 - v3 explore 在 `gitcg_run` 参数上重试了 8 次才写 diagnosis；该工具已从 explore

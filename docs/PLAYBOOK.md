@@ -32,8 +32,9 @@
 | 抽取候选走 `skillloop/proposal.py` | 重复 id 拒绝、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；结构化抽取与 Qoder 共用同一套语义规则 |
 | Qoder 包级检验不能只做单次 seed 配对 | 无 `temperature`，同 seed 重跑会翻转 ~25% 的 3★（chefmao 41–80：candidate 12/40→7/40，11 个 seed 翻转）；100 seeds 只对 ≥15pp 效应有 ~75% 功效。每臂重复 k 次取平均，或改用非配对检验（`reports/qoder_large_sample_20261203.md`） |
 | 两阶段 agent 喂同一套上下文 | phase 1 只看 stage slug/notes、phase 2 只看 diagnosis 会写出与牌组/规则脱节的技能；两阶段都注入 `GAME_RULES_V2` + `deck_facts` + `special_rules_text` + 库内技能正文，phase 2 还要 per-stage 统计/case 索引（`reports/qoder_agent_contrastive_20261203.md`） |
-| 候选必须做 3★ + 失败对照 | 只读失败局会写出「一律保命」的规则；agent 读 2 个 0★ + 2 个 3★（4 条 trace），写 `winning_line`，候选只在「低血 + 敌方仍有 3+ 伤害技能」时防守。chefmao 5 局版 40 seeds 3/40→5/40（p=0.34，未采纳）；140 局语料（10 traced + 130 outcome-only）版 40 seeds 3/40→7/40（p=0.1094，未采纳；3★ 3→7、wins 28→24、deaths 3→7），方向更好但 40 seeds 仍不足 |
-| eval rollout 的结局不要丢 | gate 的 `--no-trace` 行不能读决策，但可以进 case index/per-stage 统计；chefmao 把 1–10、21–40、41–140 的 130 条结局并入后，agent 的 3★ 率从 3/10 修正到 26/140，避免只用 10 局过拟合。决策 trace 仍要 `--trace` 重跑 |
+| 候选必须做 3★ + 失败对照 | 只读失败局会写出「一律保命」的规则；agent 读 2 个 0★ + 2 个 3★（4 条 trace），写 `winning_line`，候选只在「低血 + 敌方仍有 3+ 伤害技能」时防守。chefmao 5 局版 40 seeds 3/40→5/40（p=0.34，未采纳）；140 局语料（10 traced + 130 outcome-only）版 40 seeds 3/40→7/40（p=0.1094，未采纳；3★ 3→7、wins 28→24、deaths 3→7）；10-trace v5 50 seeds 6/50→9/50（p=0.2905；α=0.025/0.05 均拒绝；wins 42→35、deaths 6→9） |
+| 验证 seeds 的 outcome 也是泄漏 | 10-trace v5（seeds 11–20）只看训练 trace，50-seed 验证 91–140 clean：p=0.2905；v3 的 140 语料把 41–140 的逐 seed 结局放进 case index，又用 41–80 gate，v3 p=0.1094 可能偏乐观。验证/eval seeds 的 trace 和 outcome 都不应进候选生成；需要 prevalence 时用训练块或独立种子块的聚合统计 |
+| ≤10 条 trace 要全部读 | `write_diagnosis` 现在硬检查 `read_trace` 覆盖每个 traceable case（≤10）；v4 只读 6 条被拒，v5 读满 10 条（13/11/14/20/19/12/15/16/17/18）才写 diagnosis |
 
 ## 3. 候选方法（未验证）
 

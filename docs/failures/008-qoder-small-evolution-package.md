@@ -115,6 +115,15 @@ base 3/40 vs v3 7/40，Δ+10pp，d10=1/d01=5，p=0.1094，**未采纳**；
 α=0.025；100-seed base 已有 13/100，可作为下一轮确认的 base 行。
 见 [`../reports/qoder_agent_contrastive_20261203.md`](../reports/qoder_agent_contrastive_20261203.md)。
 
+之后用 **10 条 trace（seeds 11–20）** 重跑一轮（`write_diagnosis` 硬检查要求全部 10 条），
+产出 1 条 212 字符候选（替换 `skill_chefmao`）。50 seeds 91–140：
+base 6/50 vs candidate 9/50，Δ+6pp，d10=5/d01=8，**p=0.2905**；
+α=0.025 和 α=0.05 都拒绝；3★ 6→9、wins 42→35、deaths< 6→9。
+这一轮只用训练 trace，91–140 未进 agent 输入；v3 的 140 局语料把 41–140 的逐 seed
+结局放进了 case index，又用 41–80 gate，**outcome leakage** 使 v3 的 p=0.1094 可能偏乐观。
+验证/eval seeds 的 trace 和 outcome 都不应进候选生成。
+见 [`../reports/qoder_10trace_50seed_20261203.md`](../reports/qoder_10trace_50seed_20261203.md)。
+
 ## 重开条件
 
 1. 训练块 ≥20 seeds/关，评测包 ≥100 seeds（两臂 200 局），预注册并做 Holm；

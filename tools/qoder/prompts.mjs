@@ -90,7 +90,7 @@ TOOL BUDGET (hard)
 
 WORKFLOW (contrast first, not failure-only)
 1. list_games; the case index mixes traceable cases (trace_lines>0 or views>0) with outcome-only cases (trace_lines=0). Use the full index and per-stage stats for prevalence; never call read_trace on an outcome-only case.
-2. For each chosen stage, identify up to 5 losing games and up to 5 3★ games among the traceable cases. Read their rows and traces (up to 10 traces). For each losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
+2. For each chosen stage, identify the traceable cases. If there are <=10, read ALL of them (rows and traces); otherwise read up to 5 losing + 5 3★ (10 traces). For each losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
 3. Write a winning_line for each stage: the 3★ seed/step, the quoted action, what it did, and the condition that distinguishes it from the failure at the analogous step. If no 3★ game exists, say so in open_questions; do not invent one.
 4. Candidate directions must preserve the winning_line. Do not propose a blanket rule that would forbid the 3★ action; say which condition separates the winning trade from the losing one.
 5. write_diagnosis by turn 20, then answer with the same JSON.

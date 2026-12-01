@@ -64,9 +64,13 @@ Phase 2 propose）。两阶段各用独立 system prompt，Phase 2 不再拿到�
 > phase 1 要求写 `winning_line`（3★ seed/step/quote/contrast），explore 预算为
 > 4 list_games / 10 read_row / 10 read_trace / 10 board_at_step，默认 24 turns
 > （实测 `--max-turns 28`）；phase 2 要求每条候选同时引用 3★ 与失败证据、每关 ≤2 条。
-> case index 里 `trace_lines=0` 的行只用于 prevalence，不读 trace。下面 3.2/3.3 是旧版原文；当前原文以
+> case index 里 `trace_lines=0` 的行只用于 prevalence，不读 trace。`write_diagnosis`
+> 还会硬检查 `read_trace` 是否覆盖每个 traceable case（≤10）；10-trace v5 读满 10 条，
+> 50-seed 验证 6/50 vs 9/50（p=0.2905；α=0.025/0.05 均拒绝）。验证/eval seeds 的
+> trace 和 outcome 都不应进候选生成。下面 3.2/3.3 是旧版原文；当前原文以
 > `tools/qoder/prompts.mjs` 和 `evolve.mjs --dry-run` 为准，实测见
-> [`../qoder_agent_contrastive_20261203.md`](../qoder_agent_contrastive_20261203.md)。
+> [`../qoder_agent_contrastive_20261203.md`](../qoder_agent_contrastive_20261203.md)、
+> [`../qoder_10trace_50seed_20261203.md`](../qoder_10trace_50seed_20261203.md)。
 
 ### 3.1 证据索引（`data/qoder/bundles/<tag>.json`）
 
