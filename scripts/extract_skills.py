@@ -618,6 +618,10 @@ def main(argv: list[str] | None = None) -> int:
     if client is None:
         raise SystemExit("no LLM config; fill .env (see scripts/probe_llm.py)")
 
+    replaces_index = {
+        skill_id: (skill.layer, tuple(skill.conditions.stages))
+        for skill_id, skill in library.skills.items()
+    }
     candidates = propose_candidates(
         client, profiles, model=args.model,
         min_failure_rate=args.min_failure_rate,
@@ -626,6 +630,7 @@ def main(argv: list[str] | None = None) -> int:
         # ``replaces`` is validated against the library the candidates are
         # written into, so a hallucinated id can never rewrite the wrong skill.
         existing_ids=tuple(library.skills),
+        replaces_index=replaces_index,
     )
     print(f"[extract] {len(profiles)} stage profiles -> {len(candidates)} candidates "
           f"({client.usage.calls} calls, {getattr(client.usage, 'errors', 0)} errors, "

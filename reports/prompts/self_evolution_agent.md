@@ -51,7 +51,8 @@ user 的固定顺序：进度 → 局面 → 对局历史（仅 P0 可见）→ 
 
 实际观测：2 次调用 / 0 errors / 4 条候选；`replaces` 命中同关同层；全局 strategy 未改写。
 已知问题：每轮 1 次重复 `skill_id`（自动改名 `_2`）、R2 chefmao 322/369 字符。
-v2 的 Qoder 管线已用 schema 拒绝这两类；抽取路径仍沿用旧行为（见失败 008 的重开条件）。
+v2 的 Qoder 管线与结构化抽取路径（`skillloop/proposal.py`）都已拒绝这两类；
+真实 Qoder timmie 小抽取 2 candidates / 0 rejected / 0 errors / 4.09 credits（desc 198/146）。
 
 ## 3. 自进化（B）：两阶段 Qoder 分析 agent
 

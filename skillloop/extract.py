@@ -18,6 +18,7 @@ INNOVATION: failure-profile + contrast-replay driven extraction, candidate quara
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -28,6 +29,7 @@ from typing import Any, Iterable, Sequence
 
 from common.llm import extract_json_object
 from skillloop.prompt_v2 import GAME_RULES_V2, objective_message
+from skillloop.proposal import validate_candidates
 from skillloop.schema import Skill, SkillConditions
 
 # The reflection (skill-extraction) system message is now isomorphic to the
@@ -49,7 +51,9 @@ COACH_ROLE = (
     "并把它在库里的 skill_id 填进 replaces（目标必须是库内同层的技能，"
     "stage_specific 还要求同关；不满足时留空），"
     "不要另加一条与它矛盾的新技能；"
-    "skill_name 必须唯一、具体。"
+    "skill_name 必须唯一、具体；description 不超过 300 字符（超过会被整条拒绝，"
+    "不会自动截断或改名）；同关两条候选的 skill_id 也必须唯一，重复 id 会被拒绝，"
+    "不会自动加 _2。"
     "conditions 只填能从本关匹配的 objective_types/enemies/round_max；"
     "enemies 填敌人英文 id（如 fatuipyroagent），写中文名也会被映射；"
     "objective_types 只用本关真实存在的类型，其他类型会被剔除。"
@@ -67,7 +71,7 @@ COACH_ROLE = (
 )
 OUTPUT_SCHEMA = (
     "只输出 JSON 数组，不要输出 JSON 以外的内容；元素形如："
-    '{"skill_name": "...", "description": "（将来原样注入的提示词正文）", '
+    '{"skill_name": "...", "description": "（将来原样注入的提示词正文，≤300 字符）", '
     '"conditions": {"objective_types": ["win_within_rounds"], "round_max": 5}, '
     '"layer": "stage_specific", '
     '"replaces": ""}'
@@ -673,7 +677,13 @@ def failure_profiles(
 
 def _slug(text: str) -> str:
     ascii_part = re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
-    return ascii_part or "skill"
+    if ascii_part:
+        return ascii_part
+    # Chinese skill names have no ASCII slug. A constant "skill" made every
+    # Chinese candidate collide (the old code appended _2/_3); a short stable
+    # digest keeps distinct names distinct without a numeric suffix.
+    digest = hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+    return f"skill_{digest}"
 
 
 #: Extraction contract: at most two injected prompts per stage (H14). ``COACH_ROLE``
@@ -835,6 +845,7 @@ def parse_skills(
     existing_ids: Sequence[str] = (),
     objective_types: Sequence[str] | None = None,
     enemy_names: dict[str, str] | None = None,
+    replaces_index: dict[str, tuple[str, tuple[str, ...]]] | None = None,
 ) -> list[Skill]:
     """Parse the model's JSON array into candidate skills (invalid entries dropped).
 
@@ -852,8 +863,10 @@ def parse_skills(
     Two candidates in one reply may share ``skill_name`` (and therefore the
     slug-based id) while targeting different failures (e.g. ``win_within_rounds``
     vs ``defeated_less_than``). Only an *identical* name+description is a
-    duplicate; a same-id / different-description entry gets ``_2``/``_3``
-    appended instead of being dropped, with a stderr note (B7).
+    duplicate; a same-id / different-description entry is **rejected** with a
+    ``duplicate_id`` violation (no ``_2`` suffix). The same validator rejects
+    descriptions over 300 chars and invalid/cross-stage ``replaces``; see
+    ``skillloop.proposal``.
     """
     if not raw:
         return []
@@ -921,37 +934,19 @@ def parse_skills(
             )
             layer = "stage_specific"
         replaces = str(item.get("replaces") or "").strip()
-        if replaces and replaces not in known_ids:
-            print(
-                f"[extract] {stage}: {name!r} replaces unknown skill "
-                f"{replaces!r}; ignoring that field",
-                file=sys.stderr,
-            )
-            replaces = ""
         if layer == "stage_specific":
             # A stage-specific skill must never leak into another stage, even if
             # the model wrote other/empty ``stages``. Keep the retrieval-relevant
             # objective/enemy/round conditions it did provide.
             conditions = replace(conditions, stages=(stage,))
         base_id = f"{_slug(name)}_{stage}"
-        skill_id = base_id
         previous = seen.get(base_id)
         if previous == (name, desc):
             continue  # the same rule twice: one candidate, not a numbered twin
-        if previous is not None:
-            suffix = 2
-            while f"{base_id}_{suffix}" in seen:
-                suffix += 1
-            skill_id = f"{base_id}_{suffix}"
-            print(
-                f"[extract] {stage}: duplicate id {base_id!r} from {name!r} with a "
-                f"different description -> renamed to {skill_id!r}",
-                file=sys.stderr,
-            )
-        seen[skill_id] = (name, desc)
+        seen[base_id] = (name, desc)
         out.append(
             Skill(
-                skill_id=skill_id,
+                skill_id=base_id,
                 skill_name=name,
                 description=desc,
                 conditions=conditions,
@@ -961,14 +956,15 @@ def parse_skills(
                 replaces=replaces,
             )
         )
-    if len(out) > MAX_SKILLS_PER_STAGE:
-        print(
-            f"[extract] {stage}: reply has {len(out)} candidates; keeping the first "
-            f"{MAX_SKILLS_PER_STAGE} and dropping {len(out) - MAX_SKILLS_PER_STAGE}",
-            file=sys.stderr,
-        )
-        out = out[:MAX_SKILLS_PER_STAGE]
-    return out
+    accepted, violations = validate_candidates(
+        out,
+        stage=stage,
+        existing_ids=known_ids,
+        replaces_index=replaces_index,
+    )
+    for violation in violations:
+        print(violation.format(stage), file=sys.stderr)
+    return accepted
 
 
 def propose_candidates(
@@ -982,6 +978,7 @@ def propose_candidates(
     tasks: dict[str, Any] | None = None,
     special_rules_by_stage: dict[str, str] | None = None,
     existing_ids: Sequence[str] = (),
+    replaces_index: dict[str, tuple[str, tuple[str, ...]]] | None = None,
 ) -> list[Skill]:
     """One LLM call per stage that actually loses stars; returns candidate skills.
 
@@ -1058,7 +1055,10 @@ def propose_candidates(
                 )
                 continue
         parsed = parse_skills(
-            raw, stage=profile.stage, existing_ids=existing_ids
+            raw,
+            stage=profile.stage,
+            existing_ids=existing_ids,
+            replaces_index=replaces_index,
         )
         if not parsed and str(raw or "").strip():
             print(
@@ -1067,9 +1067,9 @@ def propose_candidates(
                 file=sys.stderr,
             )
         candidates.extend(parsed)
-    # Safety net only: ids are already unique per stage (``_2``/``_3`` on a
-    # same-name collision), so this can only fire if a caller hand-built
-    # candidates. Report it instead of dropping silently (B7).
+    # Safety net only: ``parse_skills`` already rejects duplicate ids, so this
+    # can only fire if a caller hand-built candidates. Report it instead of
+    # dropping silently.
     seen: set[str] = set()
     unique: list[Skill] = []
     for skill in candidates:

@@ -119,6 +119,8 @@ quote 来自 `board_at_step` 的 chosen/legal 标签。
 | `tests/test_qoder_inspect.py` | board/denial/case 单测 |
 | `tools/qoder/test-schema.mjs` | 8 个 schema 用例（重复 id/超长/坏 quote/跨关 replaces 等） |
 | `reports/prompts/self_evolution_agent.md` | 两阶段 prompt 原文与复现 |
+| `skillloop/proposal.py` | 结构化抽取的共享 Python 校验（唯一 id/≤300/同关同层 replaces） |
+| `tests/test_skill_extract.py` | 322/369 字符、重复 id、跨关/跨层 replaces fixture |
 
 ## 8. 权衡与未做
 
@@ -128,8 +130,11 @@ quote 来自 `board_at_step` 的 chosen/legal 标签。
   `--trace-views` 显式开启时写入，`data/*` gitignored。
 - **未做**：deterministic `stage_metrics` 工具（bundle 已有 per-stage 统计）、
   `write_note` 中间笔记、第三阶段 repair query（当前靠 `write_proposal` 的
-  issue list 在 Phase 2 内修复）、抽取路径（`skillloop/extract.py`）的 schema
-  同步（失败 008 的重开条件 3）。
+  issue list 在 Phase 2 内修复）。
+- **已补**：结构化抽取路径 `skillloop/extract.py` 接 `skillloop/proposal.py`，
+  与 Qoder 共用唯一 id/≤300/同关同层 replaces 规则；重复 id 不再 `_2`。
+  真实 Qoder timmie 小抽取：2 candidates / 0 rejected / 0 errors / 4.09 credits，
+  name 24/30、desc 198/146、replaces `r1_r2_timmie`/`2_timmie`（同关）。
 - **开放问题**：views 是否需要压缩成 digest（当前精确但体积大）；Phase 2 修复
   次数是否要单独统计；是否把同一 schema 用到结构化抽取路径。
 

@@ -382,23 +382,23 @@ def test_parse_skills_invalid_layer_falls_back_to_stage_specific(capsys):
     assert "layer strategy is human-maintained" in err
 
 
-def test_parse_skills_truncates_to_two_per_stage(capsys):
+def test_parse_skills_rejects_more_than_two_per_stage(capsys):
     """H14: the parser enforces the prompt's '每关最多 2 条' contract."""
     raw = json.dumps([
         {"skill_name": f"技能{i}", "description": f"第{i}条动作"} for i in range(3)
     ])
     skills = parse_skills(raw, stage="wagner")
     assert [skill.skill_name for skill in skills] == ["技能0", "技能1"]
-    assert "keeping the first 2" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "too_many" in err and "only 2 candidates per stage" in err
 
 
-def test_parse_skills_keeps_two_same_name_candidates_with_distinct_ids(capsys):
-    """B7: a shared slug must not silently delete the second failure's candidate.
+def test_parse_skills_rejects_duplicate_id_instead_of_renaming(capsys):
+    """Failures/008: a shared slug must be rejected, never auto-renamed ``_2``.
 
-    chefmao got two rules (one for ``win_within_rounds``, one for
-    ``defeated_less_than``) whose Chinese names slug to the same id; the old code
-    parsed both and the writer's dedupe kept only the first, so one failure had no
-    candidate at all.
+    chefmao got two rules whose Chinese names slug to the same id; the old code
+    appended ``_2``, which hid the model's duplicate-id contract failure. The
+    validator now keeps the first and rejects the second with ``duplicate_id``.
     """
     raw = json.dumps([
         {"skill_name": "开局节奏", "layer": "stage_specific",
@@ -410,39 +410,81 @@ def test_parse_skills_keeps_two_same_name_candidates_with_distinct_ids(capsys):
     ])
     skills = parse_skills(raw, stage="chefmao")
 
-    assert len(skills) == 2
-    first, second = skills
-    assert first.skill_id != second.skill_id
-    assert second.skill_id == f"{first.skill_id}_2"
-    # the rename keeps it a stage-specific chefmao skill
-    for skill in skills:
-        assert skill.layer == "stage_specific"
-        assert skill.conditions.stages == ("chefmao",)
-    assert first.conditions.objective_types == ("win_within_rounds",)
-    assert second.conditions.objective_types == ("defeated_less_than",)
+    assert len(skills) == 1
+    assert skills[0].skill_name == "开局节奏"
+    assert not skills[0].skill_id.endswith("_2")
+    assert skills[0].conditions.stages == ("chefmao",)
     err = capsys.readouterr().err
-    assert "duplicate id" in err and "renamed to" in err
+    assert "duplicate_id" in err and "rejected" in err
+    assert "renamed to" not in err
+
+
+def test_parse_skills_rejects_322_and_369_char_descriptions(capsys):
+    """Failures/008: 322/369-char candidates must be rejected, not truncated."""
+    raw = json.dumps([
+        {"skill_name": "正常候选", "description": "短规则。" * 10},
+        {"skill_name": "长描述322", "description": "长" * 322},
+        {"skill_name": "长描述369", "description": "长" * 369},
+    ])
+    skills = parse_skills(raw, stage="wagner")
+    assert [skill.skill_name for skill in skills] == ["正常候选"]
+    err = capsys.readouterr().err
+    assert "description_too_long" in err
+    assert "322 > 300" in err and "369 > 300" in err
+
+
+def test_parse_skills_enforces_same_stage_layer_replaces(capsys):
+    """A replaces target must be a stage_specific skill of the candidate's stage."""
+    index = {
+        "old_strategy": ("strategy", ()),
+        "old_chefmao": ("stage_specific", ("chefmao",)),
+        "old_wagner": ("stage_specific", ("wagner",)),
+    }
+
+    def parse_one(name: str, replaces: str):
+        raw = json.dumps([{
+            "skill_name": name,
+            "description": "先手打武器，再留骰子给爆发。",
+            "layer": "stage_specific",
+            "replaces": replaces,
+        }])
+        return parse_skills(
+            raw, stage="wagner", existing_ids=tuple(index), replaces_index=index
+        )
+
+    strategy = parse_one("策略目标", "old_strategy")
+    cross_stage = parse_one("跨关目标", "old_chefmao")
+    same_stage = parse_one("同关目标", "old_wagner")
+    assert strategy[0].replaces == ""
+    assert cross_stage[0].replaces == ""
+    assert same_stage[0].replaces == "old_wagner"
+    err = capsys.readouterr().err
+    assert err.count("bad_replaces") == 2
+    assert "cleared" in err
 
 
 def test_parse_skills_dedupes_only_identical_name_and_description():
     entry = {"skill_name": "同一条", "description": "完全相同的规则。",
              "layer": "strategy"}
     skills = parse_skills(json.dumps([entry, dict(entry)]), stage="wagner")
-    assert len(skills) == 1 and skills[0].skill_id == "skill_wagner"
+    assert len(skills) == 1
+    assert skills[0].skill_id.startswith("skill_") and skills[0].skill_id.endswith("_wagner")
 
 
-def test_parse_skills_keeps_replaces_only_for_known_ids(capsys):
-    """B6: a candidate can rewrite an existing skill, but never a hallucinated id."""
+def test_parse_skills_clears_unknown_replaces(capsys):
+    """B6: a hallucinated replaces is cleared; the candidate is still usable."""
     raw = json.dumps([
         {"skill_name": "改写旧规则", "description": "先手打武器。",
          "replaces": "old_wagner"},
         {"skill_name": "瞎写目标", "description": "不存在的引用。",
          "replaces": "__nope__"},
     ])
-    known, unknown = parse_skills(raw, stage="wagner", existing_ids=("old_wagner",))
-    assert known.replaces == "old_wagner"
-    assert unknown.replaces == ""
-    assert "replaces unknown skill '__nope__'" in capsys.readouterr().err
+    skills = parse_skills(raw, stage="wagner", existing_ids=("old_wagner",))
+    assert len(skills) == 2
+    assert skills[0].replaces == "old_wagner"
+    assert skills[1].replaces == ""
+    err = capsys.readouterr().err
+    assert "bad_replaces" in err and "__nope__" in err and "cleared" in err
 
 
 def test_parse_skills_maps_enemy_names_and_drops_foreign_objectives(capsys):
@@ -960,7 +1002,8 @@ def test_extract_skills_script_adds_candidate_instead_of_overwriting_strategy(
     assert added[0].layer == "stage_specific"
     assert added[0].conditions.stages == ("wagner",)
     assert added[0].replaces == ""                    # dangling reference cleared
-    assert "keeping it as a new skill" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "bad_replaces" in err and "cleared" in err
 
 
 def test_prompt_samples_parses_with_base_library_ids(tmp_path, capsys):

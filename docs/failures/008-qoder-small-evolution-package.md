@@ -38,13 +38,19 @@ R2 chefmao 的 +20pp 在扩到 40 seeds 后缩到 +12.5pp；d10=3、d01=8，
 - 实验只写 `data/qoder/evolution/` 与 `data/gate/`（gitignored）。
 - 不能把 R2 chefmao 的 +12.5pp 写成结论；它只是「值得用更大样本重开」的信号。
 
-## 2026-12-03 v2 修复（部分）
+## 2026-12-03 v2 修复
 
 Qoder 管线已改成两阶段（explore → propose）+ schema 校验：
 `tools/qoder/schema.mjs` 拒绝重复 `skill_id`、>300 字符、跨关/跨层 `replaces`、
 错误 stage pin、无 trace/decision 子串的 evidence quote；`tools/qoder/test-schema.mjs`
 8/8。v2 smoke（timmie 2 局）validation ok，explore+propose 约 90 s / 5.4 credits。
-结构化抽取路径（`skillloop/extract.py`）仍沿用旧的自动改名 `_2`，本失败条目继续 open。
+
+结构化抽取路径也已接同一套 Python 校验（`skillloop/proposal.py`）：
+重复 `skill_id` 直接拒绝（不再自动改名 `_2`）、>300 字符整条拒绝、非法/跨关
+`replaces` 清空并记 `bad_replaces`（无重试循环时保留候选文本）；
+`tests/test_skill_extract.py` 新增 322/369 字符、重复 id、跨关/跨层 replaces 的 fixture。
+真实 Qoder 小抽取（timmie 2 局）2 条候选、0 rejected、0 errors、4.09 credits；name 24/30 字符、desc 198/146 字符、replaces 均为同关 stage_specific。
+本失败条目的**小样本效应**部分仍 open（R2 chefmao +12.5pp/40 seeds p=0.113）。
 
 ## 重开条件
 
