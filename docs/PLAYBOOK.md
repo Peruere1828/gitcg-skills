@@ -28,7 +28,7 @@
 | 库版本升级必须过 `scripts/skill_gate.py`（配对 A/B，`CI_low>0`，网格完整） | 未过门禁的版本会被 CI 的 `--verify` 拒绝；v7 即在此被拒并回滚到 v6（见 `docs/failures/dynamic-round2-regression.md`） |
 | LLM 组 `cost=$0` / 两臂逐局结果完全相同 ⇒ 先查端点，不当结论 | key 过期会静默回落 expert，门禁现判 `invalid`（见 `docs/failures/gate-zero-cost-run.md`） |
 | Qoder 对局用 SDK daemon、`effort=none`、并发 8；抽取/分析用 `high` | Qoder 默认 effort 极慢；`none` 实测 8 并发 2.76 s/批、0 错误；只返回 credits，行/meta 记 `provider`/`credits`/`temperature_control=false`（`reports/qoder_integration_20261203.md`） |
-| Qoder 自进化 agent 只给 workspace-only MCP 工具 | 内置 Bash/Read/Write 全关；`gitcg_run` 只允许脚本化 `npc.eval`（≤2 关、≤4 seeds、≤2 workers），`write_proposal` 只写 `data/qoder/proposals/`；提案不直接入库，仍由 gate 决定 |
+| Qoder 自进化 agent 用两阶段 + schema | explore 只读原始局/`board_at_step` 写 diagnosis，propose 只写候选；`write_proposal` 拒绝重复 id、>300 字符、跨关 replaces、无 trace/decision 子串的 quote；`--trace-views` 持久化逐决策视图（`reports/qoder_evolution_agent_v2_20261203.md`） |
 
 ## 3. 候选方法（未验证）
 

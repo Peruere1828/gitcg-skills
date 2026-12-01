@@ -1,12 +1,13 @@
-# 自进化输入与对局决策 prompt
+# 自进化输入与对局决策 prompt（v2）
 
 > 本文回答两件事：
-> 1. **自进化时给到 agent 的内容**（结构化抽取 agent + Qoder 分析 agent）；
+> 1. **自进化时给到 agent 的内容**（A 结构化抽取 + B 两阶段 Qoder 分析 agent）；
 > 2. **调用 LLM 做对局决策时的 prompt**。
 >
 > 所有 prompt 正文来自真实调用或 `evolve.mjs --dry-run` 的原样输出，不做二次渲染。
 > 决策样本：[`decision_prompt_qoder.md`](./decision_prompt_qoder.md)；
-> 抽取样本：[`reflection_prompt_qoder.md`](./reflection_prompt_qoder.md)。
+> 抽取样本：[`reflection_prompt_qoder.md`](./reflection_prompt_qoder.md)；
+> 设计说明：[`../qoder_evolution_agent_v2_20261203.md`](../qoder_evolution_agent_v2_20261203.md)。
 
 ## 1. 对局决策 prompt（Qoder）
 
@@ -20,18 +21,15 @@
 system 的固定顺序（`skillloop.render` / `skillloop.prompt_v2`）：
 
 1. 教练/助手角色；
-2. `GAME_RULES_V2` 游戏规则（准备、投掷、行动、结束、反应、关键词）；
-3. 关卡特殊规则（`configs/npc/special_rules.json`，本轮 `llm_empty` 未启用
-   `--stage-rules`，所以为空）；
-4. 本局牌组事实：我方角色/技能、对方角色/技能、我方牌组、名词解释；
+2. `GAME_RULES_V2` 游戏规则；
+3. 关卡特殊规则；
+4. 本局牌组事实（角色/技能/牌组/名词解释）；
 5. 本关目标与三星判定；
-6. 候选动作的「预计」优先级说明；
-7. 注入的学习技能（`llm_empty` 为空；`static`/`dynamic` 才有）；
+6. 候选「预计」优先级说明；
+7. 注入技能（`llm_empty` 为空）；
 8. 输出契约：只输出 JSON `{"choice": <int>, "used": [...]}`。
 
-user 的固定顺序：进度（第 R 轮/上限/未完成目标）→ 局面（双方角色 HP/能量/附着/装备/状态、
-骰子、手牌、支援/召唤物、牌堆）→ 对局历史（仅 P0 可见信息）→ 合法动作（需求/支付/目标/
-反应预览/引擎「预计」）。首次决策没有历史段。
+user 的固定顺序：进度 → 局面 → 对局历史（仅 P0 可见）→ 合法动作。
 
 ## 2. 自进化（A）：结构化抽取 agent
 
@@ -39,236 +37,658 @@ user 的固定顺序：进度（第 R 轮/上限/未完成目标）→ 局面（
 真实 Qoder 样本：[`reflection_prompt_qoder.md`](./reflection_prompt_qoder.md)（1 次调用，
 `effort=high`，2 条候选，0 解析错误，5.057 credits）。
 
-### 2.1 给到 agent 的内容
+给到 agent 的内容：
 
 | 块 | 来源 | 作用 |
 |---|---|---|
-| 失败统计 | `failure_profiles()` | 每关三星期望、失败 objective 及次数、平均回合 |
-| 量化 | `skillloop.extract` | 骰子可用/支付、手牌打出/调和/留存、元素反应次数、对方技能频次 |
-| 固定牌组 | `configs/stage_decks.json` + 资产库 | 角色/卡牌 id 与名称、技能/卡牌效果 |
-| 关卡规则 | `configs/npc/special_rules.json` | 初始支援、开局效果、特殊规则 |
-| 现有技能 | base library 的相关 + 通用技能 | 避免重复；允许 `replaces` 同关同层技能 |
-| 代表回放 | 该关失败局 + 三星局（最多 2 条） | 定位具体决策错误；`--trace` 行才带 |
-| 输出契约 | system 末尾 | 每关最多 2 条、`skill_id`/`skill_name`/`layer`/`conditions`/`replaces` |
+| 失败统计 | `failure_profiles()` | 三星期望、失败 objective、平均回合 |
+| 量化 | `skillloop.extract.parse_metrics` | 骰子、手牌、元素反应、对方技能频次 |
+| 固定牌组 | `configs/stage_decks.json` + 资产库 | 角色/卡牌 id 与名称、效果 |
+| 关卡规则 | `configs/npc/special_rules.json` | 初始支援、开局效果 |
+| 现有技能 | base library 相关 + 通用技能 | 避免重复；允许同关同层 `replaces` |
+| 代表回放 | 失败局 + 三星局（≤2 条） | 定位具体决策错误 |
+| 输出契约 | system 末尾 | 每关 ≤2 条、`stage_specific`、`conditions`、`replaces` |
 
-system 还强制四类量化分析：骰子利用率、手牌利用率、元素反应、对方规律；
-候选至少一条要引用量化数字。抽取输出是 `stage_specific`，不允许改写跨关 `strategy`。
+实际观测：2 次调用 / 0 errors / 4 条候选；`replaces` 命中同关同层；全局 strategy 未改写。
+已知问题：每轮 1 次重复 `skill_id`（自动改名 `_2`）、R2 chefmao 322/369 字符。
+v2 的 Qoder 管线已用 schema 拒绝这两类；抽取路径仍沿用旧行为（见失败 008 的重开条件）。
 
-### 2.2 实际观测
+## 3. 自进化（B）：两阶段 Qoder 分析 agent
 
-- 2 次调用（2 关各 1 次）、0 errors、4 条候选；`finish_reason=stop`，无截断。
-- `replaces` 命中同关同层技能；`conditions.stages` 正确；全局 strategy 未被改写。
-- 已知问题：
-  - 每轮 1 次重复 `skill_id`（同关两条候选落到同一基础 id），代码自动改名 `_2`；
-  - R2 chefmao 两条描述 322/369 字符，超过注入侧常用的 300 字符。
-- 建议 prompt 增加：`skill_id` 唯一、不得复用 existing_ids（除非 `replaces`）、
-  description ≤300 字符；然后用同一批 rows 做候选文本 A/B。
+入口：`scripts/qoder_evolve.py`（构建索引）→ `tools/qoder/evolve.mjs`（Phase 1 explore →
+Phase 2 propose）。两阶段各用独立 system prompt，Phase 2 不再拿到探索工具。
 
-## 3. 自进化（B）：Qoder 分析 agent
+### 3.1 证据索引（`data/qoder/bundles/<tag>.json`）
 
-入口：`scripts/qoder_evolve.py`（构建证据包）→ `tools/qoder/evolve.mjs`（一次 SDK query）。
-它比 A 多了「读仓库 + 跑脚本化实验 + 写提案」的工具面，但**不直接入库**。
-
-### 3.1 证据包（`data/qoder/bundles/<tag>.json`）
+v2 只给索引，不再内嵌 12 KB trace：
 
 | 字段 | 内容 |
 |---|---|
-| `source` / `generated_at` | 训练 JSONL 路径、生成时间 |
-| `n_rows` / `n_valid` / `seeds` / `stages` / `model` / `group` | 口径 |
-| `library` | 当前库版本、40 条技能的 id/layer/stage/name/description(≤300)/replaces |
-| `admission` | `current`、baseline、最近 5 条门禁转场（from/to/accepted/reason） |
-| `stage_decks` | 每关固定牌组（`deck` + notes） |
-| `special_rules` | 每关 `rule_text`/`initial_supports`/effects |
-| `expert_decks` | 20 个 `npc.eval` 可用的 expert deck slug |
-| `per_stage` | 每关 n/三星期望/平均星/平均回合/失败 objective/最好、最差、3★ 代表行（含 trace） |
+| `rows_path` / `n_valid` / `seeds` / `stages` / `views_available` | 口径 |
+| `cases` | 每局 stage/seed/3★/stars/failed/llm_calls/llm_errors/trace_lines/views |
+| `per_stage` | n/3★/平均星/平均回合/失败 objective/最好、最差、3★ 的 seed |
+| `library` | 版本、40 条技能的 id/layer/stages/name/description/replaces |
+| `admission` | current/baseline/最近 5 条门禁 |
+| `stage_decks` / `special_rules` / `expert_decks` | 固定牌组、关卡规则、可用 expert deck |
 
-本轮 smoke 包：`data/qoder/bundles/smoke_timmie.json`，5 局、1 关，
-`timmie` 3/5 3★、失败 objective `defeated_less_than=2`、最好局 seed 11 / 3★ / 3 回合。 关键字段（截断，完整包 53 KB）：
+原始逐局内容由工具按需读取：
+
+| 工具 | 输出 |
+|---|---|
+| `list_games` | 紧凑 cases（≤80 条） |
+| `read_row` | 单局元数据/目标（无 trace） |
+| `read_trace` | `compact_trace` 原始行（分页） |
+| `board_at_step` | `decision_views[step]` 的紧凑场面 + `decision_meta` 的 chosen/legal |
+| `gitcg_run` | scripted/expert `npc.eval`（≤2 关、≤4 seeds、≤8 workers） |
+| `write_diagnosis` | 校验后写 `diagnosis.json` |
+| `write_proposal` | 校验后写 `proposal.json` |
+
+`board_at_step` 依赖 `skillloop.run --trace-views` 写入的 `decision_views` / `decision_meta`；
+旧行没有时明确返回 `available:false`，不伪造局面。`scripts/qoder_inspect.py` 是同一数据源的
+人类 CLI。
+
+### 3.2 Phase 1 explore：system（原文）
 
 ````
+You are the evidence explorer for a GITCG (Genius Invokation TCG) skill self-evolution round.
+Your ONLY job is to inspect real games and write a diagnosis. Do NOT write skill candidates or a proposal; a second phase does that.
+
+TOOLS
+- list_games(rows_path, stage?, seed?, limit?): compact cases.
+- read_row(rows_path, stage, seed): run metadata/objectives.
+- read_trace(rows_path, stage, seed, offset, limit): rendered replay lines.
+- board_at_step(rows_path, stage, seed, step): stored player view + legal actions at decision index step (0-based global index; not the engine's per-seat step).
+- gitcg_run: scripted/expert npc.eval only (<=2 stages, <=4 seeds, <=8 workers; --raw under data/qoder/workspace/).
+- write_diagnosis: validate and write the diagnosis JSON.
+
+TOOL BUDGET (hard)
+- <=2 list_games, <=2 read_row, <=2 read_trace, <=4 board_at_step, <=1 gitcg_run.
+- Do NOT read configs/source; the case index and stage context below are the rules/deck facts.
+- After the budget, write_diagnosis immediately. Do not scan every step.
+
+WORKFLOW
+1. list_games; pick 1-2 stages with the lowest three-star rate and at least one losing game.
+2. For each chosen stage, read one losing row and its trace. Call board_at_step at 2-4 decisive steps: one before the first knockout, one in the final third / before the second knockout, and one at a missed kill or exposed end-of-round.
+3. Optionally run ONE scripted experiment only if it distinguishes two explanations. Do not run LLM policies.
+4. write_diagnosis by turn 8, then answer with the same JSON.
+
+EVIDENCE RULES
+- stage/seed/step must come from the tools. step is the 0-based index you passed to board_at_step.
+- quote is 4-240 chars copied verbatim from read_trace output or board_at_step's chosen/legal label. The validator rejects a quote that is not a substring.
+- observation is 10-300 chars and concrete: explain the action/HP/dice fact. No invented cards/HP.
+- Do not put skill ids or full skill text in the diagnosis; candidate_directions are short hints for phase 2.
+- If views_available is true, board_at_step works for every recorded decision (0..n_views-1); do not claim the exact board is unavailable or ask for a rerun.
+- If views_available is false, use read_trace and say exact board is unavailable; recommend rerunning with --trace-views. Do not pretend a view exists.
+
+OUTPUT (write_diagnosis)
 {
-  "n_rows": 5,
-  "n_valid": 5,
-  "seeds": [
-    11,
-    12,
-    13,
-    14,
-    15
+  "summary": "one paragraph, max 1200 chars",
+  "stage_findings": [
+    {
+      "stage": "timmie",
+      "diagnosis": "root cause, max 1500 chars",
+      "quantitative": {"dice": "...", "hand": "...", "reactions": "...", "opponent": "..."},
+      "evidence": [
+        {"stage": "timmie", "seed": 12, "step": 10,
+         "quote": "4-240 chars copied verbatim from read_trace or the chosen/legal label",
+         "observation": "10-300 chars, concrete action/HP/dice from the board"}
+      ],
+      "candidate_directions": ["short direction, no full skill text"]
+    }
   ],
-  "stages": [
-    "timmie"
-  ],
-  "library": {
-    "library_version": 6,
-    "n_skills": 40
-  },
-  "admission": {
-    "current": 6,
-    "baseline": 6,
-    "n_transitions": 5
-  },
+  "experiments": [{"args": ["..."], "exit": 0, "takeaway": "..."}],
+  "open_questions": ["..."]
+}
+````
+
+### 3.3 Phase 1 explore：user（原文）
+
+````
+Rows: data/runs/qoder_views_probe.jsonl
+Evidence bundle: data/qoder/bundles/views_v2.json
+views_available: true
+Stage summary (n / 3★ / failures):
+{
+  "timmie": {
+    "n": 2,
+    "three_star": 1,
+    "rate": 0.5,
+    "failures": {
+      "defeated_less_than": 1
+    }
+  }
+}
+Stage objectives (type + text):
+{
+  "timmie": [
+    {
+      "type": "win",
+      "text": "赢得胜利"
+    },
+    {
+      "type": "win_within_rounds",
+      "text": "5回合内胜利"
+    },
+    {
+      "type": "defeated_less_than",
+      "text": "胜利时，角色被击倒次数小于2"
+    }
+  ]
+}
+Stage context (decks/rules):
+{
   "stage_decks": {
     "timmie": {
       "deck": "keqing_jihua",
       "notes": "post-rules era matrix 3★ 5/5 (seeds 1-5, stage_rules on)"
     }
   },
-  "expert_decks": [
-    "aywolfskirk",
-    "beidou_skirk_ayaka",
-    "double_geo_navia",
-    "dual_mualani_stacks",
-    "dvalin_bonk"
-  ],
-  "per_stage": {
+  "special_rules": {
     "timmie": {
-      "n": 5,
-      "three_star": 3,
-      "three_star_rate": 0.6,
-      "mean_stars": 2.6,
-      "mean_rounds": 3.8,
-      "objective_failures": {
-        "defeated_less_than": 2
-      }
+      "stage": "timmie",
+      "display": "提米",
+      "display_en": "Timmie",
+      "region": "mondstadt",
+      "challenge_title": "两个丘丘人",
+      "rule_text": "我方支援区初始存在一张「提米」。",
+      "initial_supports": [
+        {
+          "name": "提米",
+          "card_id": 322007,
+          "removable": true,
+          "removable_verified": false,
+          "removable_basis": "标准支援牌（GCG_CARD_ASSIST）；HoYoWiki 规则只写「初始存在」，未标注不可弃置；未做游戏内溢出替换实测。",
+          "card_text": "每回合自动触发1次：此牌累积1只「鸽子」。如果此牌已累积3只「鸽子」，则弃置此牌，抓1张牌，并生成1点万能元素。"
+        }
+      ],
+      "effects": [],
+      "special_rules": [
+        "initial_support:timmie"
+      ],
+      "legacy_special_rules": [],
+      "verified": true,
+      "source": "https://baike.mihoyo.com/ys/obc/content/1335/detail",
+      "source_api": "https://api-static.mihoyo.com/common/blackboard/ys_obc/v1/content/info?app_sn=ys_obc&content_id=1335",
+      "source_note": "HoYoWiki（观测枢）NPC 条目 1335 的「挑战目标or特殊规则」块，冒险挑战「两个丘丘人」；抓取日期 2026-11-02。"
     }
   }
 }
+Case index (may be truncated):
+[
+  {
+    "stage": "timmie",
+    "seed": 11,
+    "three_star": true,
+    "stars": 3,
+    "failed": [],
+    "llm_calls": 23,
+    "llm_errors": 0,
+    "trace_lines": 0,
+    "views": 53,
+    "provider": "qoder_sdk"
+  },
+  {
+    "stage": "timmie",
+    "seed": 12,
+    "three_star": false,
+    "stars": 2,
+    "failed": [
+      "defeated_less_than"
+    ],
+    "llm_calls": 26,
+    "llm_errors": 0,
+    "trace_lines": 0,
+    "views": 54,
+    "provider": "qoder_sdk"
+  }
+]
+
+Inspect the failing cases with the raw-data tools, then write the diagnosis.
 ````
 
-### 3.2 给到 agent 的 system（原文）
+Phase 1 输出 `diagnosis.json`，每条 finding 必须带 `evidence`：
+`{stage, seed, step, quote, observation}`。`quote` 必须逐字出现在
+`read_trace` 行或 `board_at_step` 的 chosen/legal 标签里；`step` 是 0-based
+全局 decision 索引（不是引擎的 per-seat step）。
+
+### 3.4 Phase 2 propose：system（原文）
 
 ````
-You are the analysis agent for a GITCG (Genius Invokation TCG) skill self-evolution project.
-You receive one evidence bundle built from a training run and the current skill library.
-Your job is diagnostic: find why specific stages fail, propose concrete skill candidates,
-and optionally run scripted-policy experiments to test a hypothesis.
+You are the skill writer for a GITCG skill self-evolution round.
+You receive a validated diagnosis from phase 1. Do NOT explore, do not run experiments, and do not re-read raw rows. Write at most 3 stage_specific candidates.
 
-TOOL PROTOCOL (important, saves turns)
-- The tools are exposed through mcp_call. Do NOT call mcp_get or mcp_list; you already have the schemas below.
-- Read a file: mcp_call({"toolName":"mcp__gitcg__workspace_read","arguments":{"path":"...","limit":120}})
-- List a dir:  mcp_call({"toolName":"mcp__gitcg__workspace_list","arguments":{"path":"..."}})
-- Search:      mcp_call({"toolName":"mcp__gitcg__workspace_search","arguments":{"query":"...","glob":"*.json"}})
-- Experiment:  mcp_call({"toolName":"mcp__gitcg__gitcg_run","arguments":{"args":["-m","npc.eval",...],"timeout_s":300}})
-- Write final: mcp_call({"toolName":"mcp__gitcg__write_proposal","arguments":{"proposal":{...}}})
-- Do not inspect npc/eval.py or other source code. The bundle and the command template are enough.
+MACHINE VALIDATION (write_proposal enforces it; a violation returns the exact issue list)
+- skill_id: unique, 3-64 chars of [a-z0-9_], not an existing library id unless replaces equals it.
+- layer: exactly "stage_specific".
+- skill_name: 4-80 chars.
+- description: 20-300 chars, trigger -> concrete action/priority; no generic "pay attention".
+- conditions.stages: exactly [candidate.stage].
+- conditions.objective_types: only objectives that exist for that stage; enemies only real ids; round_max optional.
+- replaces: null, or an existing stage_specific skill of the same stage.
+- evidence: 1-3 refs copied from the diagnosis; stage/seed/step must exist; step must be inside stored views when views exist; quote must be a literal substring of the trace or chosen/legal label.
+- Every candidate must cite at least one evidence ref. A candidate without evidence is rejected.
+- Write skill_name and description in Chinese (the game prompt and library are Chinese). Keep skill_id ASCII snake_case.
+- If write_proposal returns issues, fix the JSON and retry (at most 2 retries).
 
-HARD RULES
-- The only readable paths are inside this repository.
-- Never attempt to read .secrets, .env, .git, node_modules, or any path outside the repo.
-- The only command runner is gitcg_run. It allows only scripted/expert npc.eval (<=2 stages, <=4 seeds, <=8 workers, --raw under data/qoder/workspace/), scripts.estimate_tau, scripts.compare_eval_runs.
-- Do NOT run LLM policies, do NOT modify the library or admission ledger, do NOT run the gate.
-- A deterministic paired gate decides admission. You produce evidence and candidates; you never admit a skill.
-- Budget: at most ONE experiment. If the bundle is enough, skip experiments and write the proposal immediately.
-- Do NOT list or search data/runs; the bundle already contains the per-stage statistics and representative traces. Do not inspect source code.
-- Aim to write the proposal by turn 10 and answer by turn 14.
-
-EXPERIMENT TEMPLATE (use a deck from bundle.expert_decks; stage_decks may name a non-expert deck):
-["-m","npc.eval","--stages","<stage>","--deck","<expert_deck>","--seeds","<one seed>","--policy","expert:<expert_deck>","--workers","1","--raw","data/qoder/workspace/qoder_probe.jsonl"]
-
-Evidence bundle: data/qoder/bundles/smoke_timmie.json
-Bundle summary: {"rows":5,"stages":["timmie"],"seeds":[11,12,13,14,15],"library_version":6,"run_model":[],"per_stage":{"timmie":{"n":5,"three_star":3,"rate":0.6,"mean_stars":2.6,"failures":{"defeated_less_than":2}}},"stage_decks":{"timmie":"keqing_jihua"}}
-Sandbox: {"workspace":"/home/ubuntuaaa/projects/gitcg-skills","denied":[".secrets",".git","node_modules","tools/qoder/node_modules","data/qoder/secrets","reports/raw",".env"],"commands":["python -m npc.eval","python -m scripts.estimate_tau","python -m scripts.compare_eval_runs"]}
-
-Final answer: output exactly one JSON object with this shape:
+OUTPUT (write_proposal)
 {
-  "summary": "one paragraph",
-  "stage_findings": [{"stage": "...", "diagnosis": "...", "evidence": ["..."]}],
-  "candidates": [{"stage": "...", "skill_id": "...", "layer": "stage_specific", "skill_name": "...", "description": "...", "replaces": "optional-existing-id"}],
+  "summary": "one paragraph, max 1200 chars",
+  "stage_findings": [
+    {"stage": "timmie", "diagnosis": "copied/condensed from the diagnosis",
+     "evidence": [{"stage": "timmie", "seed": 12, "step": 10, "observation": "..."}]}
+  ],
+  "candidates": [
+    {
+      "stage": "timmie",
+      "skill_id": "unique_lower_snake_case_3_64",
+      "layer": "stage_specific",
+      "skill_name": "4-80 chars",
+      "description": "20-300 chars: trigger -> action/priority",
+      "replaces": null,
+      "conditions": {"stages": ["timmie"], "objective_types": ["defeated_less_than"],
+                     "enemies": ["hilichurl"], "round_max": 5},
+      "evidence": [{"stage": "timmie", "seed": 12, "step": 10,
+                    "quote": "verbatim trace line or chosen/legal label",
+                    "observation": "concrete observation"}]
+    }
+  ],
   "experiments": [{"args": ["..."], "exit": 0, "takeaway": "..."}],
   "next_actions": ["..."]
 }
-Write the same object to write_proposal before you finish.
 ````
 
-### 3.3 给到 agent 的 user（原文）
+### 3.5 Phase 2 propose：user（原文）
 
 ````
-Analyze the training run in data/qoder/bundles/smoke_timmie.json. Read the bundle first (it is compact JSON; use limit=400 if your reader needs it), then the current library (data/skills/dyn_v4/library.json) and the stage rules (configs/npc/special_rules.json). Focus on the stages with the lowest three-star rate and the failed objectives. Propose at most 3 candidates. Run at most one experiment, only if it distinguishes two explanations. Write the final proposal JSON and then answer with the same JSON.
+Rows: data/runs/qoder_views_probe.jsonl
+Library: data/skills/dyn_v4
+Existing library index (id / layer / stages):
+[
+  {
+    "id": "1_marjorie",
+    "layer": "stage_specific",
+    "stages": [
+      "marjorie"
+    ]
+  },
+  {
+    "id": "1_timaeus",
+    "layer": "stage_specific",
+    "stages": [
+      "timaeus"
+    ]
+  },
+  {
+    "id": "2_timmie",
+    "layer": "stage_specific",
+    "stages": [
+      "timmie"
+    ]
+  },
+  {
+    "id": "5_4_1_marjorie",
+    "layer": "stage_specific",
+    "stages": [
+      "marjorie"
+    ]
+  },
+  {
+    "id": "5_irontonguetian",
+    "layer": "stage_specific",
+    "stages": [
+      "irontonguetian"
+    ]
+  },
+  {
+    "id": "7_lan",
+    "layer": "stage_specific",
+    "stages": [
+      "lan"
+    ]
+  },
+  {
+    "id": "8_6_chefmao",
+    "layer": "stage_specific",
+    "stages": [
+      "chefmao"
+    ]
+  },
+  {
+    "id": "buyun_cryo_shield_geo_strip_and_burst_buyun",
+    "layer": "stage_specific",
+    "stages": [
+      "buyun"
+    ]
+  },
+  {
+    "id": "buyun_five_round_all_in_tempo_buyun",
+    "layer": "stage_specific",
+    "stages": [
+      "buyun"
+    ]
+  },
+  {
+    "id": "buyun_geo_reaction_two_hits_buyun",
+    "layer": "stage_specific",
+    "stages": [
+      "buyun"
+    ]
+  },
+  {
+    "id": "r1_0_wagner",
+    "layer": "stage_specific",
+    "stages": [
+      "wagner"
+    ]
+  },
+  {
+    "id": "r1_blanche",
+    "layer": "stage_specific",
+    "stages": [
+      "blanche"
+    ]
+  },
+  {
+    "id": "r1_r2_timmie",
+    "layer": "stage_specific",
+    "stages": [
+      "timmie"
+    ]
+  },
+  {
+    "id": "skill_blanche",
+    "layer": "stage_specific",
+    "stages": [
+      "blanche"
+    ]
+  },
+  {
+    "id": "skill_blanche_2",
+    "layer": "stage_specific",
+    "stages": [
+      "blanche"
+    ]
+  },
+  {
+    "id": "skill_chefmao",
+    "layer": "stage_specific",
+    "stages": [
+      "chefmao"
+    ]
+  },
+  {
+    "id": "skill_chefmao_2",
+    "layer": "stage_specific",
+    "stages": [
+      "chefmao"
+    ]
+  },
+  {
+    "id": "skill_irontonguetian",
+    "layer": "stage_specific",
+    "stages": [
+      "irontonguetian"
+    ]
+  },
+  {
+    "id": "skill_irontonguetian_2",
+    "layer": "stage_specific",
+    "stages": [
+      "irontonguetian"
+    ]
+  },
+  {
+    "id": "skill_lan",
+    "layer": "stage_specific",
+    "stages": [
+      "lan"
+    ]
+  },
+  {
+    "id": "skill_liusu",
+    "layer": "stage_specific",
+    "stages": [
+      "liusu"
+    ]
+  },
+  {
+    "id": "skill_liusu_2",
+    "layer": "stage_specific",
+    "stages": [
+      "liusu"
+    ]
+  },
+  {
+    "id": "skill_marjorie",
+    "layer": "stage_specific",
+    "stages": [
+      "marjorie"
+    ]
+  },
+  {
+    "id": "skill_shitou",
+    "layer": "stage_specific",
+    "stages": [
+      "shitou"
+    ]
+  },
+  {
+    "id": "skill_shitou_2",
+    "layer": "stage_specific",
+    "stages": [
+      "shitou"
+    ]
+  },
+  {
+    "id": "skill_timaeus",
+    "layer": "stage_specific",
+    "stages": [
+      "timaeus"
+    ]
+  },
+  {
+    "id": "skill_uncletian",
+    "layer": "stage_specific",
+    "stages": [
+      "uncletian"
+    ]
+  },
+  {
+    "id": "skill_uncletian_2",
+    "layer": "stage_specific",
+    "stages": [
+      "uncletian"
+    ]
+  },
+  {
+    "id": "skill_wagner",
+    "layer": "stage_specific",
+    "stages": [
+      "wagner"
+    ]
+  },
+  {
+    "id": "skill_wagner_2",
+    "layer": "stage_specific",
+    "stages": [
+      "wagner"
+    ]
+  },
+  {
+    "id": "strat_burst_timing",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_card_draw",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_dice_economy",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_end_round",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_equipment_timing",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_focus_fire",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_mulligan",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_protect_low_hp",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_reaction",
+    "layer": "strategy",
+    "stages": []
+  },
+  {
+    "id": "strat_switch_cost",
+    "layer": "strategy",
+    "stages": []
+  }
+]
+Stage objectives (type + text; objective_types must use the type keys):
+{
+  "timmie": [
+    {
+      "type": "win",
+      "text": "赢得胜利"
+    },
+    {
+      "type": "win_within_rounds",
+      "text": "5回合内胜利"
+    },
+    {
+      "type": "defeated_less_than",
+      "text": "胜利时，角色被击倒次数小于2"
+    }
+  ]
+}
+Diagnosis:
+{
+  "summary": "dry-run placeholder",
+  "stage_findings": [],
+  "experiments": [],
+  "open_questions": []
+}
+
+Write the candidates with write_proposal. Do not add prose outside the JSON.
 ````
 
-### 3.4 工具面与边界
+Phase 2 只拿到 Phase 1 的 diagnosis、library 索引和 stage objective 词表；
+不再注册 raw-data / `gitcg_run` 工具。`write_proposal` 的 zod + 语义校验会拒绝：
 
-| 工具 | 允许范围 |
-|---|---|
-| `workspace_read` / `workspace_list` / `workspace_search` | 仅仓库内；realpath 校验；拒绝 `.secrets`、`.env`、`.git`、`node_modules`、`reports/raw` |
-| `gitcg_run` | 仅 `python -m npc.eval`（scripted/expert policy；≤2 关、≤4 seeds、≤8 workers；`--raw` 必须在 `data/qoder/workspace/`）、`scripts.estimate_tau`、`scripts.compare_eval_runs` |
-| `write_proposal` | 只写 `data/qoder/proposals/<tag>/proposal.json` |
+- 重复 `skill_id`、`skill_id` 复用库内已有 id（除非 `replaces` 指向它）；
+- `description >300` 字符、`skill_name` 越界、`layer != stage_specific`；
+- `replaces` 不存在/跨关/跨层、`conditions.stages != [stage]`；
+- `evidence` 缺失、`quote` 不是 trace/decision 标签子串、`step` 越界；
+- `objective_types` 不在该关真实目标里。
 
-内置 `Bash`/`Read`/`Write`/`Edit`/`Web` 由 `tools: []` + `disallowedTools` 关闭；
-PAT 只在宿主内存，不进 daemon env；子进程 env 清洗 `QODER*`/`GITCG_LLM*`/`DEEPSEEK*`。
+### 3.6 实际 v2 运行
 
-### 3.5 实际一次运行（强制实验）
+`data/qoder/proposals/v2_smoke2/`（`views_v2` 包，timmie 2 局）：
 
-`data/qoder/proposals/smoke_experiment/`：
+| 阶段 | 墙钟 | credits | 结果 |
+|---|---|---|---|
+| explore（首轮） | 53.82 s | 2.7567 | `diagnosis.json` 4.1 KB，3 条 evidence |
+| propose（首轮） | 26.09 s | 1.6877 | `proposal.json` 5.2 KB，validation ok |
+| explore（终版） | 54.4 s | 3.0023 | step 20 残血未换人，4 条 evidence |
+| propose（终版） | 37.82 s | 2.4339 | 3 条中文候选，validation ok |
 
-- 另一次常规分析：16 turns、232.48 s、11.9865 credits、`subtype=success`，
-  产出 11.8 KB `proposal.json`；
-- 强制实验的 8-turn 运行：85.62 s、5.7968 credits、`subtype=success`；
-- `gitcg_run` 实测：`--stages timmie --deck superconduct_aggro --seeds 11
-  --policy expert:superconduct_aggro --workers 1` → **exit 0，2.75 s**；
-- 提案含 3 条 timmie 候选、1 条实验记录、后续动作；
-- 没有改库/ledger；提案只写到 `data/qoder/proposals/`。
+中文候选复跑（propose-only）：38.64 s / 2.2534 credits，3 条候选，
+`skill_name` 8–9 字、`description` 67–91 字、每条 1–2 个 evidence，validation ok。
+对比旧单阶段：232.48 s / 11.9865 credits；v2 约 **80 s / 4.4 credits**，且约束由
+schema 强制，不再依赖自然语言提醒。
 
-实验记录（提案原文）：
+### 3.7 实际候选样例
 
 ```json
 {
-  "args": [
-    "-m",
-    "npc.eval",
-    "--stages",
-    "timmie",
-    "--deck",
-    "superconduct_aggro",
-    "--seeds",
-    "11",
-    "--policy",
-    "expert:superconduct_aggro",
-    "--workers",
-    "1",
-    "--raw",
-    "data/qoder/workspace/qoder_probe.jsonl"
-  ],
-  "exit": 0,
-  "takeaway": "stdout tail: '[npc-eval] games=1 win_rate=1.000 three_star_rate=1.000 -> .../reports/npc/20261201T061828_npc_eval.json'. The stage is comfortably 3-star-achievable with an expert deck/policy on seed 11 (1 game, 3★, 2.75s), so the keqing_jihua 2★ games are a play-line/skill-text problem, not a stage-rule or stage-difficulty problem. Caveat: seed 11 was already the successful best example, so this probe confirms the ceiling but does not by itself isolate the seed-12 regression."
+  "stage": "timmie",
+  "skill_id": "timmie_low_hp_forced_switch",
+  "layer": "stage_specific",
+  "skill_name": "残血强制换人保击破预算",
+  "description": "当前出战角色≤3血、后排有≥8血角色且目标限制被击倒<2次时，优先选择合法换人而不是用骰子打技能；先把残血角色撤下，再考虑输出。",
+  "replaces": null,
+  "conditions": {
+    "stages": [
+      "timmie"
+    ],
+    "objective_types": [
+      "defeated_less_than"
+    ],
+    "round_max": 5
+  },
+  "evidence": [
+    {
+      "stage": "timmie",
+      "seed": 12,
+      "step": 20,
+      "quote": "use_skill:0:1,4,4",
+      "observation": "Ganyu 1/12 血出战且有合法换人时，LLM 仍用技能，随后被反击击倒；应先换人保住击破预算。"
+    },
+    {
+      "stage": "timmie",
+      "seed": 12,
+      "step": 23,
+      "quote": "play_card:6:8",
+      "observation": "Ganyu 已 0/12，仅剩 1 颗骰却用于打牌；第一次击破已发生，目标容错只剩一次。"
+    }
+  ]
 }
 ```
 
-## 4. 结论
+## 4. 检查结论
 
-- 对局 prompt 与旧 provider 共用同一套 system/user 结构；Qoder 只改变了
-  「请求参数」（无 temperature、max_tokens 不生效）和记账（credits）。
-- 自进化有两条路径：A 是结构化抽取（每关最多 2 条，直接进候选库）；
-  B 是 Qoder agentic 分析（证据包 + 工具 + 提案，仍由 gate 决定）。
-- 两条路径的 prompt 都能正常解析；当前可修点是抽取的 `skill_id` 唯一性与
-  描述长度。真实库未被污染（见 `reports/qoder_evolution_smoke_20261203.md`）。
+- 旧 prompt 的三个实测问题（重复 id、322/369 字符、候选与证据脱节）在 v2 管线中
+  由 `tools/qoder/schema.mjs` 拦截：重复 id/长度/replaces/stage pin/quote 都有单测
+  （`node tools/qoder/test-schema.mjs` 8/8）。
+- 两阶段拆分后，Phase 2 的 system 只讲契约，Phase 1 只讲勘探；工具预算
+  （≤2/2/2/4）避免反复读同一局。
+- `board_at_step` 让 agent 能看到具体 step 的 HP/骰子/手牌/合法动作；旧行没有
+  `--trace-views` 时明确降级到 trace，不编造。
+- 真实库/ledger 未动；v2 运行只写 `data/qoder/proposals/`。
 
 ## 5. 复现
 
 ```bash
-# 决策样本（Qoder，2 局）
 source scripts/qoder_env.sh
-GITCG_LLM_TRACE=/tmp/opencode/trace_qoder_decision2.jsonl \
-  python -m skillloop.run --group llm_empty --stages timmie --seeds 11,12 \
-  --workers 2 --model DeepSeek-Flash --out data/runs/qoder_prompt_sample2.jsonl
+# 训练时写入逐决策视图（供 board_at_step）
+python -m skillloop.run --group llm_empty --stages timmie --seeds 11,12 \
+  --workers 2 --trace-views --model DeepSeek-Flash --out data/runs/qoder_views.jsonl
 
-# 抽取样本（Qoder，high）
-GITCG_LLM_TRACE=/tmp/opencode/trace_qoder_extract.jsonl \
-  python -m scripts.extract_skills --rows data/runs/qoder_prompt_sample2.jsonl \
-  --base data/skills/dyn_v4 --out /tmp/opencode/qoder_extract_sample \
-  --only-stages timmie --effort high --max-tokens 32768 --dry-run
+# 构建索引并跑两阶段
+python -m scripts.qoder_evolve --rows data/runs/qoder_views.jsonl \
+  --library data/skills/dyn_v4 --tag demo --max-turns 12
 
-# 生成 markdown（真实 trace，不二次渲染）
-python -m scripts.prompt_samples decision \
-  --trace /tmp/opencode/trace_qoder_decision2.jsonl \
-  --rows data/runs/qoder_prompt_sample2.jsonl --out reports/prompts/decision_prompt_qoder.md
-python -m scripts.prompt_samples reflection \
-  --trace /tmp/opencode/trace_qoder_extract.jsonl \
-  --rows data/runs/qoder_prompt_sample2.jsonl --base data/skills/dyn_v4 \
-  --out reports/prompts/reflection_prompt_qoder.md
+# 只跑 propose（复用已有 diagnosis）
+node tools/qoder/evolve.mjs --bundle data/qoder/bundles/demo.json \
+  --phase propose --diagnosis data/qoder/proposals/demo/diagnosis.json \
+  --out data/qoder/proposals/demo_propose
 
-# Qoder 分析 agent 的 system/user（不调用模型）
-node tools/qoder/evolve.mjs --bundle data/qoder/bundles/smoke_timmie.json \
-  --out data/qoder/proposals/dry_doc --dry-run
+# 原始数据/局面检查
+python -m scripts.qoder_inspect list --rows data/runs/qoder_views.jsonl
+python -m scripts.qoder_inspect board --rows data/runs/qoder_views.jsonl \
+  --stage timmie --seed 12 --step 10
+
+# schema 单测
+node tools/qoder/test-schema.mjs
 ```

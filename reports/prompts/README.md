@@ -6,7 +6,8 @@
 | [`reflection_prompt.md`](./reflection_prompt.md) | 旧端点技能抽取 prompt，1 次调用 | `python -m scripts.prompt_samples reflection` |
 | [`decision_prompt_qoder.md`](./decision_prompt_qoder.md) | **Qoder** 对局决策 prompt，34 次调用 | 真实 `GITCG_LLM_TRACE` → `prompt_samples decision` |
 | [`reflection_prompt_qoder.md`](./reflection_prompt_qoder.md) | **Qoder** 技能抽取 prompt，1 次调用（high） | 真实 `GITCG_LLM_TRACE` → `prompt_samples reflection` |
-| [`self_evolution_agent.md`](./self_evolution_agent.md) | 自进化给到 agent 的内容：结构化抽取（A）+ Qoder 分析 agent（B）的 system/user、证据包、工具面 | B 的 system/user 来自 `evolve.mjs --dry-run`；A 引用真实抽取样本 |
+| [`self_evolution_agent.md`](./self_evolution_agent.md) | 自进化 v2：结构化抽取（A）+ 两阶段 Qoder 分析 agent（B）的 system/user、索引、工具面、schema | B 的 system/user 来自 `evolve.mjs --dry-run`；A 引用真实抽取样本 |
+| [`../qoder_evolution_agent_v2_20261203.md`](../qoder_evolution_agent_v2_20261203.md) | v2 设计：分阶段、raw tools、board@step、schema/证据校验、实测与权衡 | oracle/designer 设计输入 + 实现记录 |
 
 约定：
 
