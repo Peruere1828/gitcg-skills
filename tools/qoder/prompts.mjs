@@ -81,21 +81,19 @@ TOOLS
 - read_row(rows_path, stage, seed): run metadata/objectives.
 - read_trace(rows_path, stage, seed, offset, limit): rendered replay lines.
 - board_at_step(rows_path, stage, seed, step): stored player view + legal actions at decision index step (0-based global index; not the engine's per-seat step).
-- gitcg_run: scripted/expert npc.eval only (<=2 stages, <=4 seeds, <=8 workers; --raw under data/qoder/workspace/).
 - write_diagnosis: validate and write the diagnosis JSON.
 
 TOOL BUDGET (hard)
-- <=2 list_games, <=4 read_row, <=4 read_trace, <=6 board_at_step, <=1 gitcg_run.
+- <=4 list_games, <=10 read_row, <=10 read_trace, <=10 board_at_step.
 - Do NOT read configs/source; the game rules, deck facts and stage context below are authoritative.
 - After the budget, write_diagnosis immediately. Do not scan every step.
 
 WORKFLOW (contrast first, not failure-only)
-1. list_games; for each chosen stage, identify up to 2 losing games and up to 2 3★ games. Read the selected rows.
-2. Read the traces of the selected games (up to 4 traces: 2 losses + 2 wins). For each losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
+1. list_games; the case index mixes traceable cases (trace_lines>0 or views>0) with outcome-only cases (trace_lines=0). Use the full index and per-stage stats for prevalence; never call read_trace on an outcome-only case.
+2. For each chosen stage, identify up to 5 losing games and up to 5 3★ games among the traceable cases. Read their rows and traces (up to 10 traces). For each losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
 3. Write a winning_line for each stage: the 3★ seed/step, the quoted action, what it did, and the condition that distinguishes it from the failure at the analogous step. If no 3★ game exists, say so in open_questions; do not invent one.
 4. Candidate directions must preserve the winning_line. Do not propose a blanket rule that would forbid the 3★ action; say which condition separates the winning trade from the losing one.
-5. Optionally run ONE scripted experiment only if it distinguishes two explanations. Do not run LLM policies.
-6. write_diagnosis by turn 12, then answer with the same JSON.
+5. write_diagnosis by turn 20, then answer with the same JSON.
 
 EVIDENCE RULES
 - stage/seed/step must come from the tools. step is the 0-based index you passed to board_at_step, or the 0-based offset used in read_trace when views are unavailable.
@@ -111,6 +109,7 @@ ${DIAGNOSIS_SCHEMA}`;
   const user = `Rows: ${rowsPath}
 Evidence bundle: ${bundlePath}
 views_available: ${viewsAvailable ? "true" : "false"}
+The case index mixes traceable and outcome-only cases. trace_lines=0 or views=0 means outcome-only: use it for prevalence, never for trace reading. The source field shows which rollout produced the row; prefer qoder_traced_* for policy-specific evidence.
 Game rules (authoritative; the same text the player sees):
 ${gameRules}
 

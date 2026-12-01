@@ -176,8 +176,59 @@ python -m scripts.apply_qoder_proposal \
 但诊断会混入旧策略。要更多**同策略 Qoder** 样本，只能新跑一次带 `--trace` 的评估
 （例如 seeds 21–40 的 20 局），这不是训练 rollout。
 
-## 7. 限制
+## 7. 140 局 Qoder 语料 + v3 候选（40-seed 已跑）
 
+把**已经跑过但没有进训练**的 Qoder base rollout 全部并入 case index，但只把有
+`trace` 的 10 局当作可读轨迹：
+
+| 来源 | seeds | 局数 | 3★ | trace |
+|---|---|---:|---:|---|
+| `r1_train` + `r2_train` | 11–20 | 10 | 3 | 有 |
+| `agent_chefmao_smoke` base | 1–10 | 10 | 3 | 无 |
+| `r1_chefmao` base | 21–40 | 20 | 7 | 无 |
+| `r2_chefmao_100` base | 41–140 | 100 | 13 | 无 |
+| **合计** | 1–140 | **140** | **26** | **10** |
+
+- 这些行全部是 `provider=qoder_sdk`、v6 库、prompt `2026-11-25`；没有新 rollout。
+- `trace_lines=0` 的行只用于 prevalence/per-stage 统计；agent 明确不读它们的 trace。
+- 预算提到 `4 list_games / 10 read_row / 10 read_trace / 10 board_at_step`，
+  explore 默认 24 turns（本次 `--max-turns 28`），propose 8 turns。
+- 实测：explore 174.13 s / 5.9295 credits；propose 63.37 s / 2.3539；validation ok。
+- 轨迹读了 8 条 trace：13、11、14、19、15、20、16、12（3 个 3★ + 5 个失败；
+  17/18 未读，但 140 局统计已在 prompt 里）。诊断直接引用 26/140 三★、
+  114 次 `defeated_less_than` 失败；3★ 线是 seed 13/15/20 的「R1 用料理把刻晴
+  抬到 6+ 血，R2 先打天街巡游，只允许死她一个」。
+- 候选 2 条，均替换同关同层：
+  - `skill_chefmao`（200 字符，`chefmao_round_boundary_hp_gate`）：R1 结束前
+    刻晴≤5 血先莲花酥/土豆饼/换人，确保 R2 开局≥6 血；R2 若仍≤2 血，第一步不得
+    星斗归位/雷楔，更不能付骰把残血刻晴切到前台。
+  - `8_6_chefmao`（191 字符，`chefmao_spare_dice_to_food_then_burst`）：每轮先对账，
+    剩≥3 骰且刻晴≤5 血时把骰换成料理或一发星斗；能量=3 且凑得出 4 雷时立刻天街巡游，
+    即使 2 血也打，打完只允许死她一个。
+
+**40-seed gate**（seeds 41–80；base 行复用上一版 v7 gate 的 v6 base rows，
+不重跑 base）：
+
+| 臂 | 3★ | 比率 | win | win_within | defeated< | 平均回合 |
+|---|---:|---:|---:|---:|---:|---:|
+| base v6 | 3/40 | 0.075 | 28 | 28 | 3 | 4.45 |
+| v3 package | 7/40 | 0.175 | 24 | 24 | 7 | 4.50 |
+
+- Δ=+0.100；d10=1、d01=5；单侧 p=0.1094，双侧 p=0.2188，**不采纳**；
+  95% CI ≈ [−1.6pp, +21.6pp]。
+- 机制：3★ 3→7；wins 28→24、deaths< 3→7——用 4 个胜场换 4 个少死，
+  净 3★ +4；比 v7（5/40，p=0.34）好，但 40 seeds 仍不足以过 α=0.025。
+- base 3/40 是上一版 gate 的 v6 行；100-seed base 是 13/100（13%），
+  40-seed base（7.5%）是低抽样，不能把 +10pp 直接外推。
+
+注意：100-seed/40-seed 的 gate 行是 `--no-trace`，这次只用了它们的**结局**；
+如果要它们的决策 trace，必须用 `--trace` 重跑（新评估，不是训练）。同策略 Qoder 的
+可读 trace 目前仍是 seeds 11–20 这 10 局。
+
+## 8. 限制
+
+- v3 explore 在 `gitcg_run` 参数上重试了 8 次才写 diagnosis；该工具已从 explore
+  移除，后续 run 只读 trace/board，减少无效 turns/credits。
 - 5 局训练只有 1 个 3★；seed 19 的 R2「突刺」目标在 trace 中不易判定（agent 的
   `open_questions` 已记录），完整 `decision_views` 需要 `--trace-views` 才能复核。
 - 40 seeds 的 p=0.3438；不能写成「有效」。

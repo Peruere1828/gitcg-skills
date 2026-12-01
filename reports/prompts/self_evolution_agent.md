@@ -62,8 +62,9 @@ Phase 2 propose）。两阶段各用独立 system prompt，Phase 2 不再拿到�
 > **2026-12-03 更新**：两阶段现在都注入 `GAME_RULES_V2`（4031 字符）、`deck_facts`
 > （角色/元素/卡牌计数）、`special_rules_text`、per-stage 统计、case 索引和库内技能正文；
 > phase 1 要求写 `winning_line`（3★ seed/step/quote/contrast），explore 预算为
-> 2 list_games / 4 read_row / 4 read_trace / 6 board_at_step；phase 2 要求每条候选
-> 同时引用 3★ 与失败证据、每关 ≤2 条。下面 3.2/3.3 是旧版原文；当前原文以
+> 4 list_games / 10 read_row / 10 read_trace / 10 board_at_step，默认 24 turns
+> （实测 `--max-turns 28`）；phase 2 要求每条候选同时引用 3★ 与失败证据、每关 ≤2 条。
+> case index 里 `trace_lines=0` 的行只用于 prevalence，不读 trace。下面 3.2/3.3 是旧版原文；当前原文以
 > `tools/qoder/prompts.mjs` 和 `evolve.mjs --dry-run` 为准，实测见
 > [`../qoder_agent_contrastive_20261203.md`](../qoder_agent_contrastive_20261203.md)。
 

@@ -106,6 +106,13 @@ base 7/40（旧 7/40），candidate **7/40（旧 12/40）**；candidate 有 11/4
 explore 预算提到 4 read_row/4 read_trace/6 board；agent 读 11/13/19/15 四条 trace，
 产出 2 条 186/152 字符候选（替换 `skill_chefmao`/`skill_chefmao_2`），validation ok，
 **40-seed gate 尚未跑**；详细轨迹见同一报告 §6。
+
+再把 130 条 `--no-trace` 的 Qoder 评测结局并入 case index（seeds 1–10、21–40、41–140），
+共 140 局、26 个 3★、10 条可读 trace；v3 agent 读 8 条 trace，写 2 条 200/191 字符候选
+（替换 `skill_chefmao`/`8_6_chefmao`）。40 seeds（base 行复用 v7 gate）：
+base 3/40 vs v3 7/40，Δ+10pp，d10=1/d01=5，p=0.1094，**未采纳**；
+3★ 3→7、wins 28→24、deaths< 3→7。比 v7（5/40，p=0.34）好，但 40 seeds 仍不足以过
+α=0.025；100-seed base 已有 13/100，可作为下一轮确认的 base 行。
 见 [`../reports/qoder_agent_contrastive_20261203.md`](../reports/qoder_agent_contrastive_20261203.md)。
 
 ## 重开条件

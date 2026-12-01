@@ -226,6 +226,7 @@ def build_bundle(
                 "seed": row.get("seed"),
                 "three_star": bool(row.get("three_star")),
                 "stars": row.get("stars"),
+                "source": row.get("source"),
                 "failed": [
                     name
                     for name, achieved in (row.get("objectives") or {}).items()
@@ -286,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--phase", default="all", choices=("all", "explore", "propose"))
     parser.add_argument("--model", default="DeepSeek-Flash")
     parser.add_argument("--effort", default="high", help="Qoder reasoning effort (high|max)")
-    parser.add_argument("--max-turns", type=int, default=12)
+    parser.add_argument("--max-turns", type=int, default=24)
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--python", default=DEFAULT_PY)
     args = parser.parse_args(argv)

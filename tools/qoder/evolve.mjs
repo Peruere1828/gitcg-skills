@@ -50,8 +50,8 @@ function has(name) {
 
 const MODEL = arg("model", process.env.QODER_MODEL || "DeepSeek-Flash");
 const EFFORT = arg("effort", process.env.QODER_EVOLVE_EFFORT || "high");
-const MAX_TURNS_EXPLORE = Math.max(1, Number(arg("max-turns", 12)));
-const MAX_TURNS_PROPOSE = Math.max(1, Number(arg("propose-turns", 6)));
+const MAX_TURNS_EXPLORE = Math.max(1, Number(arg("max-turns", 24)));
+const MAX_TURNS_PROPOSE = Math.max(1, Number(arg("propose-turns", 8)));
 const TIMEOUT_MS = Math.max(60_000, Number(arg("timeout", process.env.QODER_EVOLVE_TIMEOUT_MS || 1_800_000)));
 const PHASE = arg("phase", "all");
 const PAT_FILE = arg("pat-file", process.env.QODER_PAT_FILE || path.join(REPO, ".secrets/qoder_pat"));
@@ -518,7 +518,7 @@ if (PHASE === "explore" || PHASE === "all") {
     "explore",
     explore.system,
     explore.user,
-    [...inspectTools(), gitcgTool(), writeDiagnosisTool()],
+    [...inspectTools(), writeDiagnosisTool()],
     MAX_TURNS_EXPLORE,
   );
   summary.phases.explore = result;
