@@ -395,6 +395,48 @@ def test_cli_trace_flag():
     assert args.trace is True
 
 
+def test_play_one_adds_trace_views_only_when_enabled(monkeypatch):
+    monkeypatch.setattr(run_module, "run_match", lambda *args, **kwargs: _fake_match_record())
+    monkeypatch.setattr(
+        run_module, "evaluate_stage",
+        lambda stage, record: SimpleNamespace(three_star=True, stars=3, objectives=()),
+    )
+
+    def play(*, trace_views: bool) -> dict:
+        spec = RunSpec(
+            group="scripted", stages=("timmie",), seeds=(1,),
+            deck="superconduct_aggro", trace_views=trace_views,
+        )
+        return run_module.play_one(
+            {"spec": spec.__dict__, "stage": "timmie", "seed": 1, "task_index": 0}
+        )
+
+    plain = play(trace_views=False)
+    assert "decision_views" not in plain and "decision_meta" not in plain
+
+    viewed = play(trace_views=True)
+    assert len(viewed["decision_views"]) == 2
+    assert viewed["decision_views"][0] == {"round_number": 1}
+    assert viewed["decision_meta"][0]["player"] == 0
+    assert viewed["decision_meta"][0]["seat_step_index"] == 1
+    assert viewed["decision_meta"][0]["chosen"] == "use_skill:0:1"
+    assert viewed["decision_meta"][0]["decider"] == "llm"
+    json.dumps(viewed, ensure_ascii=False)
+
+    assert "trace_views" not in RunSpec(
+        group="scripted", stages=("timmie",), seeds=(1,), deck="superconduct_aggro"
+    ).fingerprint()
+    assert RunSpec(
+        group="scripted", stages=("timmie",), seeds=(1,), deck="superconduct_aggro",
+        trace_views=True,
+    ).fingerprint()["trace_views"] is True
+
+
+def test_cli_trace_views_flag():
+    args = run_module.build_parser().parse_args(["--group", "scripted", "--trace-views"])
+    assert args.trace_views is True
+
+
 def test_play_one_records_decisions_for_card_objectives():
     """Regression: the scored row must see what the contestant played.
 

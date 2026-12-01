@@ -123,6 +123,10 @@ class RunSpec:
     # Store a compact single-game trace per row (``skillloop.replay``), so skill
     # extraction can show *where* a game went wrong instead of only statistics.
     trace: bool = False
+    # Store the per-decision player view and compact decision metadata in the row.
+    # Off by default (rows stay small); used by the Qoder inspector to show the
+    # exact board at a decision step without replaying the game.
+    trace_views: bool = False
     # Optional in-game notebook (A/B arm): the model may write a short ``note`` that
     # is echoed into the next decision's user message. Off by default; recorded in
     # the fingerprint so scratchpad and baseline runs cannot be mixed on resume.
@@ -226,6 +230,7 @@ class RunSpec:
                 and os.environ["GITCG_LLM_PROVIDER"] != "openai_compatible"
                 else {}
             ),
+            **({"trace_views": True} if self.trace_views else {}),
         }
 
 
@@ -594,6 +599,24 @@ def play_one(payload: dict[str, Any]) -> dict[str, Any]:
     elapsed = time.perf_counter() - started
     stars = evaluate_stage(stage, record)
     decisions = getattr(policy0, "decisions", []) or []
+    match_decisions = list(getattr(record, "decisions", None) or ())
+    decision_views: list[dict[str, Any] | None] = []
+    decision_meta: list[dict[str, Any]] = []
+    if spec.trace_views:
+        for decision in match_decisions:
+            view = getattr(decision, "player_view", None)
+            decision_views.append(view)
+            decision_meta.append(
+                {
+                    "player": getattr(decision, "player", None),
+                    "seat_step_index": getattr(decision, "step_index", None),
+                    "request_type": getattr(decision, "request_type", None),
+                    "chosen": getattr(decision, "chosen_label", None),
+                    "legal": list(getattr(decision, "legal_labels", ()) or ())[:24],
+                    "used_dice": list(getattr(decision, "used_dice", ()) or ()),
+                    "decider": getattr(decision, "decider", "script"),
+                }
+            )
     # ``pinned_skills`` is the *request* (the frozen loadout); ``injected_skills`` is
     # what actually reached the rich prompt. Rule-layer pins are dropped by
     # ``SkillAgentPolicy``, so the two differ whenever a loadout contains them.
@@ -664,8 +687,10 @@ def play_one(payload: dict[str, Any]) -> dict[str, Any]:
         "prompt_version": PROMPT_VERSION,
         "system_hash": _row_system_hash(decisions),
     }
+    if spec.trace_views:
+        row["decision_views"] = decision_views
+        row["decision_meta"] = decision_meta
     if spec.trace:
-        match_decisions = list(getattr(record, "decisions", None) or ())
         match_events = list(getattr(record, "events", None) or ())
         trace_meta: dict[str, Any] = {}
         row["trace"] = compact_trace(
@@ -969,6 +994,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="send each stage's special rules (configs/npc/special_rules.json)")
     parser.add_argument("--trace", action="store_true",
                         help="store a compact single-game trace per row (for skill extraction)")
+    parser.add_argument("--trace-views", action="store_true",
+                        help="also store per-decision player views + legal actions "
+                             "(larger rows; used by scripts.qoder_inspect)")
     parser.add_argument("--scratchpad", action="store_true",
                         help="in-game notebook (局内记录板), default off; for A/B only "
                              "(adds the previous note to every prompt and raises max_tokens to 160)")
@@ -1062,6 +1090,7 @@ def main(argv: list[str] | None = None) -> int:
         card_version=args.card_version,
         stage_rules=args.stage_rules,
         trace=args.trace,
+        trace_views=args.trace_views,
         scratchpad=args.scratchpad,
         rich_render=not args.compact_render,
         round_plan=args.round_plan,

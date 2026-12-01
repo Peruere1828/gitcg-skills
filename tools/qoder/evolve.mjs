@@ -1,20 +1,16 @@
 #!/usr/bin/env node
 /**
- * Qoder self-evolution analyst.
+ * Qoder self-evolution analyst, v2 (two phases).
  *
- * Runs one Qoder Agent SDK query with a workspace-only MCP toolset:
- *   workspace_read / workspace_list / workspace_search
- *   gitcg_run    (scripted-policy `python -m npc.eval` experiments only)
- *   write_proposal
+ * Phase 1 "explore": read raw games (list_games/read_row/read_trace/
+ * board_at_step), optionally run one scripted experiment, and write a
+ * validated diagnosis. Phase 2 "propose": turn that diagnosis into at most
+ * three schema-validated stage_specific candidates. The two jobs no longer
+ * share one prompt, and every candidate must cite real stage/seed/step
+ * evidence.
  *
- * Built-in tools (Bash/Read/Write/Edit/Web/...) are disabled. The agent can
- * only touch files through the guarded tools in sandbox.mjs. It never receives
- * the PAT; the daemon authenticates in this host process and the tool
- * subprocesses get a scrubbed environment.
- *
- * Usage:
- *   node tools/qoder/evolve.mjs --bundle data/qoder/bundles/<id>.json \
- *     --out data/qoder/proposals/<id> [--max-turns 8]
+ * Built-in Bash/Read/Write/Edit/Web tools are disabled; the agent only sees the
+ * in-process MCP tools. The PAT is used by the daemon, never passed to tools.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -35,8 +31,11 @@ import {
   readWorkspaceFile,
   resolveInside,
   runGitcg,
+  runInspect,
   searchWorkspace,
 } from "./sandbox.mjs";
+import { formatIssues, validateDiagnosis, validateProposal } from "./schema.mjs";
+import { explorePrompt, proposePrompt } from "./prompts.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -50,127 +49,91 @@ function has(name) {
 }
 
 const MODEL = arg("model", process.env.QODER_MODEL || "DeepSeek-Flash");
-const MAX_TURNS = Math.max(1, Number(arg("max-turns", 16)));
-const TASK = arg("task", "");
 const EFFORT = arg("effort", process.env.QODER_EVOLVE_EFFORT || "high");
-const TIMEOUT_MS = Math.max(30_000, Number(arg("timeout", process.env.QODER_EVOLVE_TIMEOUT_MS || 900_000)));
-const PAT_FILE = arg(
-  "pat-file",
-  process.env.QODER_PAT_FILE || path.join(REPO, ".secrets/qoder_pat"),
-);
-const CLI_BIN = arg(
-  "cli",
-  process.env.QODER_CLI_BIN || path.join(here, "node_modules/.bin/qoderclicn"),
-);
+const MAX_TURNS_EXPLORE = Math.max(1, Number(arg("max-turns", 12)));
+const MAX_TURNS_PROPOSE = Math.max(1, Number(arg("propose-turns", 6)));
+const TIMEOUT_MS = Math.max(60_000, Number(arg("timeout", process.env.QODER_EVOLVE_TIMEOUT_MS || 1_800_000)));
+const PHASE = arg("phase", "all");
+const PAT_FILE = arg("pat-file", process.env.QODER_PAT_FILE || path.join(REPO, ".secrets/qoder_pat"));
+const CLI_BIN = arg("cli", process.env.QODER_CLI_BIN || path.join(here, "node_modules/.bin/qoderclicn"));
+const TASK = arg("task", "");
+
 const bundleArg = arg("bundle", "");
 if (!bundleArg) {
-  console.error("usage: node tools/qoder/evolve.mjs --bundle <json> --out <dir>");
+  console.error("usage: node tools/qoder/evolve.mjs --bundle <json> [--rows <jsonl>] [--library <dir>] [--out <dir>]");
   process.exit(2);
 }
 const bundle = resolveInside(bundleArg);
 if (!fs.existsSync(bundle.absolute)) throw new Error(`bundle not found: ${bundle.relative}`);
+const bundleData = JSON.parse(fs.readFileSync(bundle.absolute, "utf8"));
+const rowsPath = arg("rows", bundleData.rows_path || bundleData.source || "");
+const libraryPath = arg("library", bundleData.library?.root || "data/skills/dyn_v4");
+if (!rowsPath) throw new Error("--rows is required (bundle has no rows_path)");
+
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const outArg = arg("out", `data/qoder/proposals/${stamp}`);
-const out = resolveInside(outArg);
+const out = resolveInside(arg("out", `data/qoder/proposals/${stamp}`));
 fs.mkdirSync(out.absolute, { recursive: true });
-const transcriptPath = path.join(out.absolute, "transcript.jsonl");
+const diagnosisPath = path.join(out.absolute, "diagnosis.json");
+const proposalPath = path.join(out.absolute, "proposal.json");
 
-const summary = JSON.parse(fs.readFileSync(bundle.absolute, "utf8"));
-const perStage = Object.fromEntries(
-  Object.entries(summary.per_stage || {}).map(([stage, item]) => [
-    stage,
-    {
-      n: item.n,
-      three_star: item.three_star,
-      rate: item.three_star_rate,
-      mean_stars: item.mean_stars,
-      failures: item.objective_failures,
-    },
-  ]),
-);
-const compact = {
-  rows: summary.rows ?? summary.n_rows ?? null,
-  stages: summary.stages ?? null,
-  seeds: summary.seeds ?? null,
-  library_version: summary.library?.library_version ?? summary.library_version ?? null,
-  run_model: summary.model ?? null,
-  per_stage: perStage,
-  stage_decks: Object.fromEntries(
-    Object.entries(summary.stage_decks || {}).map(([stage, item]) => [stage, item.deck || item]),
-  ),
-};
-
-const SYSTEM = `You are the analysis agent for a GITCG (Genius Invokation TCG) skill self-evolution project.
-You receive one evidence bundle built from a training run and the current skill library.
-Your job is diagnostic: find why specific stages fail, propose concrete skill candidates,
-and optionally run scripted-policy experiments to test a hypothesis.
-
-TOOL PROTOCOL (important, saves turns)
-- The tools are exposed through mcp_call. Do NOT call mcp_get or mcp_list; you already have the schemas below.
-- Read a file: mcp_call({"toolName":"mcp__gitcg__workspace_read","arguments":{"path":"...","limit":120}})
-- List a dir:  mcp_call({"toolName":"mcp__gitcg__workspace_list","arguments":{"path":"..."}})
-- Search:      mcp_call({"toolName":"mcp__gitcg__workspace_search","arguments":{"query":"...","glob":"*.json"}})
-- Experiment:  mcp_call({"toolName":"mcp__gitcg__gitcg_run","arguments":{"args":["-m","npc.eval",...],"timeout_s":300}})
-- Write final: mcp_call({"toolName":"mcp__gitcg__write_proposal","arguments":{"proposal":{...}}})
-- Do not inspect npc/eval.py or other source code. The bundle and the command template are enough.
-
-HARD RULES
-- The only readable paths are inside this repository.
-- Never attempt to read .secrets, .env, .git, node_modules, or any path outside the repo.
-- The only command runner is gitcg_run. It allows only scripted/expert npc.eval (<=2 stages, <=4 seeds, <=8 workers, --raw under data/qoder/workspace/), scripts.estimate_tau, scripts.compare_eval_runs.
-- Do NOT run LLM policies, do NOT modify the library or admission ledger, do NOT run the gate.
-- A deterministic paired gate decides admission. You produce evidence and candidates; you never admit a skill.
-- Budget: at most ONE experiment. If the bundle is enough, skip experiments and write the proposal immediately.
-- Do NOT list or search data/runs; the bundle already contains the per-stage statistics and representative traces. Do not inspect source code.
-- Aim to write the proposal by turn 10 and answer by turn 14.
-
-EXPERIMENT TEMPLATE (use a deck from bundle.expert_decks; stage_decks may name a non-expert deck):
-["-m","npc.eval","--stages","<stage>","--deck","<expert_deck>","--seeds","<one seed>","--policy","expert:<expert_deck>","--workers","1","--raw","data/qoder/workspace/qoder_probe.jsonl"]
-
-Evidence bundle: ${bundle.relative}
-Bundle summary: ${JSON.stringify(compact)}
-Sandbox: ${JSON.stringify(SANDBOX_SUMMARY)}
-
-Final answer: output exactly one JSON object with this shape:
-{
-  "summary": "one paragraph",
-  "stage_findings": [{"stage": "...", "diagnosis": "...", "evidence": ["..."]}],
-  "candidates": [{"stage": "...", "skill_id": "...", "layer": "stage_specific", "skill_name": "...", "description": "...", "replaces": "optional-existing-id"}],
-  "experiments": [{"args": ["..."], "exit": 0, "takeaway": "..."}],
-  "next_actions": ["..."]
-}
-Write the same object to write_proposal before you finish.`;
-
-const USER = `Analyze the training run in ${bundle.relative}. Read the bundle first (it is compact JSON; use limit=400 if your reader needs it), then the current library (data/skills/dyn_v4/library.json) and the stage rules (configs/npc/special_rules.json). Focus on the stages with the lowest three-star rate and the failed objectives. Propose at most 3 candidates. Run at most one experiment, only if it distinguishes two explanations. Write the final proposal JSON and then answer with the same JSON.${TASK ? `
-
-ADDITIONAL INSTRUCTION: ${TASK}` : ""}`;
-
-if (has("dry-run")) {
-  console.log(JSON.stringify({ system: SYSTEM, user: USER, bundle: bundle.relative, out: out.relative }, null, 2));
-  process.exit(0);
+const diagnosisArg = arg("diagnosis", "");
+let diagnosis = null;
+if (diagnosisArg) {
+  const resolved = resolveInside(diagnosisArg);
+  diagnosis = JSON.parse(fs.readFileSync(resolved.absolute, "utf8"));
+} else if (fs.existsSync(diagnosisPath)) {
+  diagnosis = JSON.parse(fs.readFileSync(diagnosisPath, "utf8"));
 }
 
-const pat = fs.readFileSync(PAT_FILE, "utf8").trim();
-if (!pat) throw new Error(`empty PAT file: ${PAT_FILE}`);
-const SECRET = pat;
-function redact(text) {
-  const value = String(text ?? "");
-  return SECRET ? value.split(SECRET).join("pt-***") : value;
+function cleanEnv() {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (
+      key.startsWith("QODER") ||
+      key.startsWith("GITCG_LLM") ||
+      key.startsWith("DEEPSEEK") ||
+      key.startsWith("OPENAI") ||
+      key === "SKKEY"
+    ) {
+      delete env[key];
+    }
+  }
+  return env;
 }
 
-const transcript = fs.createWriteStream(transcriptPath, { flags: "a" });
-function record(event) {
+function recordTo(file, event) {
   try {
-    transcript.write(`${redact(JSON.stringify(event))}\n`);
+    fs.appendFileSync(file, `${JSON.stringify(event)}\n`);
   } catch {
     // transcript is diagnostic only
   }
 }
 
-const server = createSdkMcpServer({
-  name: "gitcg",
-  version: "1.0.0",
-  tools: [
+function parseJsonObject(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return null;
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    return JSON.parse(raw.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+}
+
+function inspectResult(result) {
+  if (result.exit !== 0) {
+    return {
+      content: [{ type: "text", text: `inspect failed: ${result.stderr || result.stdout}` }],
+      isError: true,
+    };
+  }
+  return { content: [{ type: "text", text: result.stdout }] };
+}
+
+function commonTools() {
+  return [
     tool(
       "workspace_read",
       "Read a UTF-8 text file inside the repository. Optional line offset/limit.",
@@ -181,9 +144,7 @@ const server = createSdkMcpServer({
       },
       async ({ path: relative, offset, limit }) => {
         try {
-          const text = readWorkspaceFile(relative, { offset, limit });
-          record({ type: "tool", name: "workspace_read", path: relative, chars: text.length });
-          return { content: [{ type: "text", text }] };
+          return { content: [{ type: "text", text: readWorkspaceFile(relative, { offset, limit }) }] };
         } catch (error) {
           return { content: [{ type: "text", text: `ERROR: ${error.message}` }], isError: true };
         }
@@ -191,16 +152,14 @@ const server = createSdkMcpServer({
     ),
     tool(
       "workspace_list",
-      "List a directory inside the repository (hidden/denied entries are omitted).",
+      "List a directory inside the repository (denied entries omitted).",
       {
-        path: z.string().optional().describe("repo-relative directory (default .)"),
+        path: z.string().optional(),
         limit: z.number().int().min(1).max(200).optional(),
       },
       async ({ path: relative, limit }) => {
         try {
-          const text = listWorkspace(relative || ".", { limit });
-          record({ type: "tool", name: "workspace_list", path: relative || ".", chars: text.length });
-          return { content: [{ type: "text", text }] };
+          return { content: [{ type: "text", text: listWorkspace(relative || ".", { limit }) }] };
         } catch (error) {
           return { content: [{ type: "text", text: `ERROR: ${error.message}` }], isError: true };
         }
@@ -211,48 +170,17 @@ const server = createSdkMcpServer({
       "Literal substring search over text files inside the repository.",
       {
         query: z.string(),
-        glob: z.string().optional().describe("simple glob, e.g. *.py or data/skills/*.json"),
-        path: z.string().optional().describe("repo-relative directory to search (default .)"),
+        glob: z.string().optional(),
+        path: z.string().optional(),
         max_results: z.number().int().min(1).max(80).optional(),
       },
       async ({ query: needle, glob, path: root, max_results }) => {
         try {
-          const text = searchWorkspace(needle, { glob, path: root, maxResults: max_results });
-          record({ type: "tool", name: "workspace_search", query: needle, chars: text.length });
-          return { content: [{ type: "text", text }] };
-        } catch (error) {
-          return { content: [{ type: "text", text: `ERROR: ${error.message}` }], isError: true };
-        }
-      },
-    ),
-    tool(
-      "gitcg_run",
-      "Run one allowlisted scripted-policy gitcg command. args is the argv after the python executable, e.g. ['-m','npc.eval','--stages','lan','--deck','superconduct_aggro','--seeds','1','--policy','expert:superconduct_aggro','--workers','1','--raw','data/qoder/workspace/probe.jsonl'].",
-      {
-        args: z.array(z.string()).min(2).max(40),
-        timeout_s: z.number().int().min(10).max(600).optional(),
-      },
-      async ({ args, timeout_s }) => {
-        try {
-          const result = await runGitcg(args, { timeoutSeconds: timeout_s });
-          record({
-            type: "tool",
-            name: "gitcg_run",
-            args,
-            exit: result.exit,
-            seconds: result.seconds,
-          });
           return {
             content: [
               {
                 type: "text",
-                text: JSON.stringify({
-                  command: ["python", ...args],
-                  exit: result.exit,
-                  seconds: result.seconds,
-                  stdout: result.stdout,
-                  stderr: result.stderr,
-                }),
+                text: searchWorkspace(needle, { glob, path: root, maxResults: max_results }),
               },
             ],
           };
@@ -261,178 +189,407 @@ const server = createSdkMcpServer({
         }
       },
     ),
+  ];
+}
+
+function inspectTools() {
+  const rows = z.string().optional().describe(`JSONL rows path (default ${rowsPath})`);
+  return [
     tool(
-      "write_proposal",
-      "Write the final proposal JSON under the run's proposal directory (the only write path).",
-      { proposal: z.record(z.string(), z.any()) },
-      async ({ proposal }) => {
-        try {
-          const raw = JSON.stringify(proposal, null, 2);
-          if (Buffer.byteLength(raw) > 256 * 1024) throw new Error("proposal too large");
-          const target = path.join(out.absolute, "proposal.json");
-          fs.writeFileSync(target, `${raw}\n`, "utf8");
-          record({ type: "tool", name: "write_proposal", bytes: Buffer.byteLength(raw) });
-          return { content: [{ type: "text", text: `wrote ${path.relative(REPO, target)}` }] };
-        } catch (error) {
-          return { content: [{ type: "text", text: `ERROR: ${error.message}` }], isError: true };
-        }
+      "list_games",
+      "List compact cases in a rows JSONL. Use it first to find failing games.",
+      {
+        rows_path: rows,
+        stage: z.string().optional(),
+        seed: z.number().int().positive().optional(),
+        limit: z.number().int().min(1).max(80).optional(),
+      },
+      async ({ rows_path, stage, seed, limit }) => {
+        const args = ["list", "--rows", rows_path || rowsPath];
+        if (stage) args.push("--stage", stage);
+        if (seed) args.push("--seed", String(seed));
+        if (limit) args.push("--limit", String(limit));
+        return inspectResult(await runInspect(args));
       },
     ),
-  ],
-});
+    tool(
+      "read_row",
+      "Read one game's metadata/objectives (no trace/views).",
+      { rows_path: rows, stage: z.string(), seed: z.number().int().positive() },
+      async ({ rows_path, stage, seed }) =>
+        inspectResult(
+          await runInspect(["row", "--rows", rows_path || rowsPath, "--stage", stage, "--seed", String(seed)]),
+        ),
+    ),
+    tool(
+      "read_trace",
+      "Read the rendered replay lines of one game (paginated).",
+      {
+        rows_path: rows,
+        stage: z.string(),
+        seed: z.number().int().positive(),
+        offset: z.number().int().min(0).optional(),
+        limit: z.number().int().min(1).max(120).optional(),
+      },
+      async ({ rows_path, stage, seed, offset, limit }) => {
+        const args = [
+          "trace", "--rows", rows_path || rowsPath,
+          "--stage", stage, "--seed", String(seed),
+        ];
+        if (offset !== undefined) args.push("--offset", String(offset));
+        if (limit !== undefined) args.push("--limit", String(limit));
+        return inspectResult(await runInspect(args));
+      },
+    ),
+    tool(
+      "board_at_step",
+      "Exact stored board + legal actions at decision index step (0-based global index). Requires rows written with skillloop.run --trace-views.",
+      {
+        rows_path: rows,
+        stage: z.string(),
+        seed: z.number().int().positive(),
+        step: z.number().int().min(0),
+      },
+      async ({ rows_path, stage, seed, step }) =>
+        inspectResult(
+          await runInspect([
+            "board", "--rows", rows_path || rowsPath,
+            "--stage", stage, "--seed", String(seed), "--step", String(step),
+          ]),
+        ),
+    ),
+  ];
+}
 
-function cleanEnv() {
-  const env = { ...process.env };
-  for (const key of Object.keys(env)) {
-    if (key.startsWith("QODER") || key.startsWith("GITCG_LLM") || key.startsWith("DEEPSEEK") || key.startsWith("OPENAI") || key === "SKKEY") {
-      delete env[key];
-    }
-  }
-  return env;
+function gitcgTool() {
+  return tool(
+    "gitcg_run",
+    "Run one allowlisted scripted-policy gitcg command. args is the argv after python, e.g. ['-m','npc.eval','--stages','timmie','--deck','superconduct_aggro','--seeds','11','--policy','expert:superconduct_aggro','--workers','1','--raw','data/qoder/workspace/probe.jsonl'].",
+    {
+      args: z.array(z.string()).min(2).max(40),
+      timeout_s: z.number().int().min(10).max(600).optional(),
+    },
+    async ({ args, timeout_s }) => {
+      try {
+        const result = await runGitcg(args, { timeoutSeconds: timeout_s });
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                command: ["python", ...args],
+                exit: result.exit,
+                seconds: result.seconds,
+                stdout: result.stdout,
+                stderr: result.stderr,
+              }),
+            },
+          ],
+        };
+      } catch (error) {
+        return { content: [{ type: "text", text: `ERROR: ${error.message}` }], isError: true };
+      }
+    },
+  );
+}
+
+function writeDiagnosisTool() {
+  return tool(
+    "write_diagnosis",
+    "Validate and write diagnosis.json. Returns the exact issue list if the schema/evidence is invalid.",
+    { diagnosis: z.record(z.string(), z.any()) },
+    async ({ diagnosis: value }) => {
+      const checked = validateDiagnosis(value, { rowsPath });
+      if (!checked.ok) {
+        return {
+          content: [{ type: "text", text: `diagnosis rejected: ${formatIssues(checked.issues)}` }],
+          isError: true,
+        };
+      }
+      fs.writeFileSync(diagnosisPath, `${JSON.stringify(checked.value, null, 2)}\n`, "utf8");
+      return { content: [{ type: "text", text: `wrote ${path.relative(REPO, diagnosisPath)}` }] };
+    },
+  );
+}
+
+function writeProposalTool() {
+  return tool(
+    "write_proposal",
+    "Validate and write proposal.json. Returns the exact issue list if the schema/evidence/replaces is invalid.",
+    { proposal: z.record(z.string(), z.any()) },
+    async ({ proposal: value }) => {
+      const checked = validateProposal(value, { rowsPath, libraryPath });
+      if (!checked.ok) {
+        return {
+          content: [{ type: "text", text: `proposal rejected: ${formatIssues(checked.issues)}` }],
+          isError: true,
+        };
+      }
+      fs.writeFileSync(proposalPath, `${JSON.stringify(checked.value, null, 2)}\n`, "utf8");
+      return { content: [{ type: "text", text: `wrote ${path.relative(REPO, proposalPath)}` }] };
+    },
+  );
+}
+
+function builtinDisallow() {
+  return [
+    "Bash", "Read", "Write", "Edit", "MultiEdit", "Glob", "Grep",
+    "WebFetch", "WebSearch", "Task", "NotebookEdit", "TodoWrite",
+    "Skill", "AskUserQuestion", "Sleep", "mcp_get", "mcp_list",
+  ];
 }
 
 const daemon = await startDaemon({
   pathToQoderCLIExecutable: CLI_BIN,
-  auth: accessToken(pat),
+  auth: accessToken(fs.readFileSync(PAT_FILE, "utf8").trim()),
   launchMode: "process",
   env: cleanEnv(),
   stderr: (data) => {
     const line = String(data).trim();
-    if (line) record({ type: "cli_stderr", line: line.slice(0, 400) });
+    if (line) recordTo(path.join(out.absolute, "cli_stderr.log"), { line: line.slice(0, 500) });
   },
 });
 
-const controller = new AbortController();
-const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-let finalMessage = null;
-let lastText = "";
-let started = Date.now();
-try {
-  const stream = query({
-    prompt: USER,
-    options: {
-      daemon,
-      model: MODEL,
-      systemPrompt: SYSTEM,
-      extraArgs: { "reasoning-effort": EFFORT },
-      maxTurns: MAX_TURNS,
-      persistSession: false,
-      tools: [],
-      settingSources: [],
-      cwd: REPO,
-      mcpServers: { gitcg: server },
-      allowedTools: [
-        "mcp__gitcg__workspace_read",
-        "mcp__gitcg__workspace_list",
-        "mcp__gitcg__workspace_search",
-        "mcp__gitcg__gitcg_run",
-        "mcp__gitcg__write_proposal",
-        "mcp_call",
-        "mcp_list",
-        "mcp_get",
-      ],
-      disallowedTools: [
-        "Bash",
-        "Read",
-        "Write",
-        "Edit",
-        "MultiEdit",
-        "Glob",
-        "Grep",
-        "WebFetch",
-        "WebSearch",
-        "Task",
-        "NotebookEdit",
-        "TodoWrite",
-        "Skill",
-        "AskUserQuestion",
-        "Sleep",
-      ],
-      permissionMode: "default",
-      abortController: controller,
-      includePartialMessages: false,
-    },
-  });
-  for await (const message of stream) {
-    if (message.type === "assistant") {
-      const parts = (message.message?.content ?? []).filter(Boolean);
-      for (const part of parts) {
-        if (part.type === "text" && part.text.trim()) {
-          lastText = part.text;
-          record({ type: "assistant", text: part.text.slice(0, 20_000) });
-        } else if (part.type === "tool_use") {
-          record({ type: "tool_use", name: part.name, input: part.input });
+async function runPhase(phase, system, user, tools, maxTurns) {
+  const server = createSdkMcpServer({ name: "gitcg", version: "2.0.0", tools });
+  const transcript = path.join(out.absolute, `transcript.${phase}.jsonl`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const started = Date.now();
+  let finalMessage = null;
+  let lastText = "";
+  const allowed = [
+    "mcp_call",
+    ...tools.map((item) => `mcp__gitcg__${item.name}`),
+  ];
+  try {
+    const stream = query({
+      prompt: user,
+      options: {
+        daemon,
+        model: MODEL,
+        systemPrompt: system,
+        maxTurns,
+        persistSession: false,
+        tools: [],
+        settingSources: [],
+        cwd: REPO,
+        mcpServers: { gitcg: server },
+        allowedTools: allowed,
+        disallowedTools: builtinDisallow(),
+        permissionMode: "default",
+        extraArgs: { "reasoning-effort": EFFORT },
+        abortController: controller,
+        includePartialMessages: false,
+      },
+    });
+    for await (const message of stream) {
+      if (message.type === "assistant") {
+        const parts = (message.message?.content ?? []).filter(Boolean);
+        for (const part of parts) {
+          if (part.type === "text" && part.text.trim()) {
+            lastText = part.text;
+            recordTo(transcript, { type: "assistant", text: part.text.slice(0, 30_000) });
+          } else if (part.type === "tool_use") {
+            recordTo(transcript, { type: "tool_use", name: part.name, input: part.input });
+          }
         }
-      }
-    } else if (message.type === "user") {
-      const parts = (message.message?.content ?? []).filter(Boolean);
-      for (const part of parts) {
-        if (part.type === "tool_result") {
-          record({
-            type: "tool_result",
-            is_error: Boolean(part.is_error),
-            chars: JSON.stringify(part.content ?? "").length,
-          });
+      } else if (message.type === "user") {
+        for (const part of (message.message?.content ?? []).filter(Boolean)) {
+          if (part.type === "tool_result") {
+            recordTo(transcript, {
+              type: "tool_result",
+              is_error: Boolean(part.is_error),
+              chars: JSON.stringify(part.content ?? "").length,
+            });
+          }
         }
+      } else if (message.type === "result") {
+        finalMessage = message;
+        if (typeof message.result === "string" && message.result.trim()) lastText = message.result;
+        recordTo(transcript, {
+          type: "result",
+          subtype: message.subtype,
+          is_error: message.is_error,
+          result: String(message.result ?? "").slice(0, 40_000),
+          total_credits: message.total_credits,
+          stop_reason: message.stop_reason,
+          num_turns: message.num_turns,
+        });
+      } else if (message.type === "system") {
+        recordTo(transcript, { type: "system", subtype: message.subtype });
       }
-    } else if (message.type === "result") {
-      finalMessage = message;
-      if (typeof message.result === "string" && message.result.trim()) lastText = message.result;
-      record({
-        type: "result",
-        subtype: message.subtype,
-        is_error: message.is_error,
-        result: String(message.result ?? "").slice(0, 40_000),
-        total_credits: message.total_credits,
-        stop_reason: message.stop_reason,
-        num_turns: message.num_turns,
-      });
-    } else if (message.type === "system") {
-      record({ type: "system", subtype: message.subtype, session_id: message.session_id });
     }
+  } catch (error) {
+    recordTo(transcript, { type: "error", error: String(error?.message || error).slice(0, 1000) });
+  } finally {
+    clearTimeout(timer);
   }
-} catch (error) {
-  record({ type: "error", error: String(error?.message || error).slice(0, 1000) });
-} finally {
-  clearTimeout(timer);
-}
-
-const seconds = ((Date.now() - started) / 1000).toFixed(2);
-const credits =
-  Number(finalMessage?.total_credits || 0) ||
-  Object.values(finalMessage?.modelUsage || {}).reduce(
-    (sum, item) => sum + Number(item?.credits || 0),
-    0,
-  );
-
-fs.writeFileSync(
-  path.join(out.absolute, "result.json"),
-  `${JSON.stringify(
-    {
-      bundle: bundle.relative,
-      model: MODEL,
-      seconds: Number(seconds),
-      credits: Number(credits.toFixed(9)),
-      num_turns: finalMessage?.num_turns ?? null,
-      subtype: finalMessage?.subtype ?? null,
-      is_error: finalMessage?.is_error ?? null,
-      stop_reason: finalMessage?.stop_reason ?? null,
-      result: lastText,
-    },
-    null,
-    2,
-  )}\n`,
-  "utf8",
-);
-transcript.end();
-await shutdownDaemon();
-console.log(
-  JSON.stringify({
-    out: path.relative(REPO, out.absolute),
+  const seconds = ((Date.now() - started) / 1000).toFixed(2);
+  const credits =
+    Number(finalMessage?.total_credits || 0) ||
+    Object.values(finalMessage?.modelUsage || {}).reduce(
+      (sum, item) => sum + Number(item?.credits || 0),
+      0,
+    );
+  return {
     seconds: Number(seconds),
     credits: Number(credits.toFixed(9)),
+    num_turns: finalMessage?.num_turns ?? null,
     subtype: finalMessage?.subtype ?? null,
     is_error: finalMessage?.is_error ?? null,
+    text: lastText,
+  };
+}
+
+const bundlePath = bundle.relative;
+const explore = explorePrompt({
+  bundlePath,
+  rowsPath,
+  viewsAvailable: Boolean(bundleData.views_available),
+  cases: bundleData.cases || [],
+  perStage: Object.fromEntries(
+    Object.entries(bundleData.per_stage || {}).map(([stage, item]) => [
+      stage,
+      {
+        n: item.n,
+        three_star: item.three_star,
+        rate: item.three_star_rate,
+        failures: item.objective_failures,
+      },
+    ]),
+  ),
+  stageObjectives: bundleData.stage_objectives || {},
+  stageDecks: bundleData.stage_decks || {},
+  specialRules: bundleData.special_rules || {},
+  task: TASK,
+});
+const libraryIndex = (bundleData.library?.skills || []).map((skill) => ({
+  id: skill.skill_id,
+  layer: skill.layer,
+  stages: skill.stages || [],
+}));
+const stageObjectives = bundleData.stage_objectives || Object.fromEntries(
+  Object.entries(bundleData.per_stage || {}).map(([stage, item]) => [
+    stage,
+    Object.keys(item.objective_n || {}).map((type) => ({ type, text: "" })),
+  ]),
+);
+
+if (has("dry-run")) {
+  const placeholder = {
+    summary: "dry-run placeholder",
+    stage_findings: [],
+    experiments: [],
+    open_questions: [],
+  };
+  const propose = proposePrompt({
+    rowsPath,
+    libraryPath,
+    diagnosis: diagnosis || placeholder,
+    libraryIndex,
+    stageObjectives,
+  });
+  console.log(JSON.stringify({ explore, propose, rowsPath, libraryPath, out: path.relative(REPO, out.absolute) }, null, 2));
+  await shutdownDaemon();
+  process.exit(0);
+}
+
+const summary = {
+  bundle: bundlePath,
+  rows: rowsPath,
+  library: libraryPath,
+  out: path.relative(REPO, out.absolute),
+  phases: {},
+};
+
+if (PHASE === "explore" || PHASE === "all") {
+  const result = await runPhase(
+    "explore",
+    explore.system,
+    explore.user,
+    [...inspectTools(), gitcgTool(), writeDiagnosisTool()],
+    MAX_TURNS_EXPLORE,
+  );
+  summary.phases.explore = result;
+  if (!fs.existsSync(diagnosisPath)) {
+    const parsed = parseJsonObject(result.text);
+    if (parsed) {
+      const checked = validateDiagnosis(parsed, { rowsPath });
+      if (checked.ok) {
+        fs.writeFileSync(diagnosisPath, `${JSON.stringify(checked.value, null, 2)}\n`, "utf8");
+        diagnosis = checked.value;
+      }
+    }
+  } else {
+    diagnosis = JSON.parse(fs.readFileSync(diagnosisPath, "utf8"));
+  }
+  if (!diagnosis) {
+    console.error("[qoder-evolve] phase explore produced no valid diagnosis");
+    await shutdownDaemon();
+    process.exit(1);
+  }
+}
+
+if (PHASE === "propose" || PHASE === "all") {
+  if (!diagnosis) {
+    console.error("[qoder-evolve] phase propose needs --diagnosis or an existing diagnosis.json");
+    await shutdownDaemon();
+    process.exit(2);
+  }
+  const propose = proposePrompt({
+    rowsPath,
+    libraryPath,
+    diagnosis,
+    libraryIndex,
+    stageObjectives,
+  });
+  const result = await runPhase(
+    "propose",
+    propose.system,
+    propose.user,
+    [commonTools()[0], writeProposalTool()],
+    MAX_TURNS_PROPOSE,
+  );
+  summary.phases.propose = result;
+  if (!fs.existsSync(proposalPath)) {
+    const parsed = parseJsonObject(result.text);
+    if (parsed) {
+      const checked = validateProposal(parsed, { rowsPath, libraryPath });
+      if (checked.ok) {
+        fs.writeFileSync(proposalPath, `${JSON.stringify(checked.value, null, 2)}\n`, "utf8");
+      }
+    }
+  }
+  if (!fs.existsSync(proposalPath)) {
+    console.error("[qoder-evolve] phase propose produced no valid proposal");
+    await shutdownDaemon();
+    process.exit(1);
+  }
+  const checked = validateProposal(
+    JSON.parse(fs.readFileSync(proposalPath, "utf8")),
+    { rowsPath, libraryPath },
+  );
+  summary.validation = { ok: checked.ok, issues: checked.issues };
+  if (!checked.ok) {
+    console.error(`[qoder-evolve] final proposal invalid: ${formatIssues(checked.issues)}`);
+    fs.writeFileSync(path.join(out.absolute, "result.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+    await shutdownDaemon();
+    process.exit(1);
+  }
+}
+
+fs.writeFileSync(path.join(out.absolute, "result.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+console.log(
+  JSON.stringify({
+    out: summary.out,
+    explore: summary.phases.explore
+      ? { seconds: summary.phases.explore.seconds, credits: summary.phases.explore.credits, subtype: summary.phases.explore.subtype }
+      : null,
+    propose: summary.phases.propose
+      ? { seconds: summary.phases.propose.seconds, credits: summary.phases.propose.credits, subtype: summary.phases.propose.subtype }
+      : null,
+    validation: summary.validation || null,
   }),
 );
-if (finalMessage?.is_error || finalMessage?.subtype !== "success") process.exitCode = 1;
+await shutdownDaemon();

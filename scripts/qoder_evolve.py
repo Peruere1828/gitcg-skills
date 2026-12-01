@@ -32,7 +32,6 @@ from typing import Any, Iterable
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_PY = "/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python"
-MAX_TRACE_CHARS = 12_000
 
 
 def _rows(path: Path) -> list[dict[str, Any]]:
@@ -65,6 +64,7 @@ def _library_summary(root: Path) -> dict[str, Any]:
                 "skill_id": skill.get("skill_id"),
                 "layer": skill.get("layer"),
                 "stage": skill.get("stage"),
+                "stages": (skill.get("conditions") or {}).get("stages", []),
                 "skill_name": skill.get("skill_name"),
                 "description": str(skill.get("description") or "")[:300],
                 "replaces": skill.get("replaces"),
@@ -104,32 +104,6 @@ def _admission_summary(root: Path) -> dict[str, Any]:
     }
 
 
-def _one_row(row: dict[str, Any]) -> dict[str, Any]:
-    trace = row.get("trace") or []
-    if not isinstance(trace, list):
-        trace = [str(trace)]
-    rendered = "\n".join(str(line) for line in trace)
-    if len(rendered) > MAX_TRACE_CHARS:
-        rendered = rendered[:MAX_TRACE_CHARS] + "\n… (trace truncated)"
-    return {
-        "stage": row.get("stage"),
-        "seed": row.get("seed"),
-        "stars": row.get("stars"),
-        "three_star": bool(row.get("three_star")),
-        "winner": row.get("winner"),
-        "rounds": row.get("rounds"),
-        "objectives": row.get("objectives"),
-        "n_objectives": row.get("n_objectives"),
-        "llm_calls": row.get("llm_calls"),
-        "llm_errors": row.get("llm_errors"),
-        "model": row.get("model"),
-        "library_version": row.get("library_version"),
-        "injected_skills": row.get("injected_skills"),
-        "cited_skills": row.get("cited_skills"),
-        "trace": rendered,
-    }
-
-
 def build_bundle(
     rows: list[dict[str, Any]],
     *,
@@ -152,9 +126,9 @@ def build_bundle(
                 objectives[name] += 1
                 if not achieved:
                     failures[name] += 1
-        starred = sorted(items, key=lambda row: (-(row.get("stars") or 0), row.get("seed") or 0))
+        best = max(items, key=lambda row: ((row.get("stars") or 0), -(row.get("seed") or 0)))
+        worst = min(items, key=lambda row: ((row.get("stars") or 0), row.get("seed") or 0))
         three = next((row for row in items if row.get("three_star")), None)
-        worst = sorted(items, key=lambda row: ((row.get("stars") or 0), row.get("seed") or 0))
         per_stage[stage] = {
             "n": len(items),
             "three_star": sum(1 for row in items if row.get("three_star")),
@@ -169,10 +143,10 @@ def build_bundle(
             ),
             "objective_failures": dict(failures),
             "objective_n": dict(objectives),
-            "examples": {
-                "best": _one_row(starred[0]),
-                "worst": _one_row(worst[0]),
-                "three_star": _one_row(three) if three is not None else None,
+            "example_seeds": {
+                "best": best.get("seed"),
+                "worst": worst.get("seed"),
+                "three_star": three.get("seed") if three is not None else None,
             },
         }
 
@@ -197,6 +171,20 @@ def build_bundle(
         json.loads(decks_path.read_text(encoding="utf-8")) if decks_path.exists() else {}
     )
     decks = decks_payload.get("stages", decks_payload) if isinstance(decks_payload, dict) else {}
+    stage_objectives: dict[str, list[dict[str, Any]]] = {}
+    stages_path = REPO / "configs/npc/npc_stages_mond_liyue.json"
+    if stages_path.exists():
+        doc = json.loads(stages_path.read_text(encoding="utf-8"))
+        stages_doc = doc if isinstance(doc, list) else doc.get("stages", [])
+        for stage in stages_doc:
+            name = str(stage.get("name") or "")
+            if not name:
+                continue
+            stage_objectives[name] = [
+                {"type": str(obj.get("type") or ""), "text": str(obj.get("text") or "")}
+                for obj in (stage.get("objectives") or ())
+                if obj.get("type")
+            ]
     try:
         from envs.decks import expert_decks_by_name
 
@@ -204,11 +192,38 @@ def build_bundle(
     except Exception:
         expert_decks = []
 
+    cases = []
+    for row in sorted(valid, key=lambda item: (str(item.get("stage")), int(item.get("seed") or 0))):
+        cases.append(
+            {
+                "stage": row.get("stage"),
+                "seed": row.get("seed"),
+                "three_star": bool(row.get("three_star")),
+                "stars": row.get("stars"),
+                "failed": [
+                    name
+                    for name, achieved in (row.get("objectives") or {}).items()
+                    if not achieved
+                ],
+                "llm_calls": row.get("llm_calls"),
+                "llm_errors": row.get("llm_errors"),
+                "trace_lines": len(row.get("trace") or ()),
+                "views": len(row.get("decision_views") or ()),
+                "provider": row.get("provider"),
+            }
+        )
+    try:
+        source_rel = str(source.resolve().relative_to(REPO))
+    except ValueError:
+        source_rel = str(source)
     return {
+        "schema_version": 2,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "source": str(source),
+        "source": source_rel,
+        "rows_path": source_rel,
         "n_rows": len(rows),
         "n_valid": len(valid),
+        "views_available": any(row.get("decision_views") for row in valid),
         "seeds": sorted({int(row["seed"]) for row in valid if row.get("seed") is not None}),
         "stages": sorted(stages),
         "model": sorted({str(row.get("model")) for row in valid if row.get("model")}),
@@ -216,8 +231,12 @@ def build_bundle(
         "library": _library_summary(library_root),
         "admission": _admission_summary(library_root),
         "stage_decks": {stage: decks[stage] for stage in per_stage if stage in decks},
+        "stage_objectives": {
+            stage: stage_objectives[stage] for stage in per_stage if stage in stage_objectives
+        },
         "expert_decks": expert_decks,
         "special_rules": special_rules,
+        "cases": cases,
         "per_stage": per_stage,
     }
 
@@ -235,9 +254,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="", help="proposal directory")
     parser.add_argument("--bundle-only", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--phase", default="all", choices=("all", "explore", "propose"))
     parser.add_argument("--model", default="DeepSeek-Flash")
     parser.add_argument("--effort", default="high", help="Qoder reasoning effort (high|max)")
-    parser.add_argument("--max-turns", type=int, default=16)
+    parser.add_argument("--max-turns", type=int, default=12)
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--python", default=DEFAULT_PY)
     args = parser.parse_args(argv)
@@ -275,6 +295,12 @@ def main(argv: list[str] | None = None) -> int:
         str(REPO / "tools/qoder/evolve.mjs"),
         "--bundle",
         str(bundle_path.relative_to(REPO)),
+        "--rows",
+        bundle["rows_path"],
+        "--library",
+        str(library_root),
+        "--phase",
+        args.phase,
         "--out",
         str(out_dir.relative_to(REPO) if out_dir.is_relative_to(REPO) else out_dir),
         "--model",

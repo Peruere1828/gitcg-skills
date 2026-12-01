@@ -8,7 +8,8 @@
     "start": "node bridge.mjs",
     "start-cli": "node cli-bridge.mjs",
     "probe": "node probe-sdk.mjs",
-    "test:sandbox": "node test-sandbox.mjs"
+    "test:sandbox": "node test-sandbox.mjs",
+    "test:schema": "node test-schema.mjs"
   },
   "dependencies": {
     "@qoder-ai/qoder-agent-sdk": "1.0.61",

@@ -6,7 +6,7 @@ Two localhost processes over the official Qoder CN CLI / Agent SDK:
 |---|---|---|---|
 | `bridge.mjs` | 8791 | in-game decisions, skill extraction | Agent SDK daemon (`query()`) |
 | `cli-bridge.mjs` | 8792 | official-CLI fallback / comparison | one `qoderclicn -p` process per request |
-| `evolve.mjs` | — | self-evolution analyst with workspace tools | Agent SDK + in-process MCP tools |
+| `evolve.mjs` | — | two-phase self-evolution analyst (explore → propose) | Agent SDK + in-process MCP tools |
 
 Everything is project-local: `node_modules/` lives here and is gitignored, and
 the CN CLI is `tools/qoder/node_modules/.bin/qoderclicn`. Nothing is installed
@@ -59,26 +59,44 @@ accepts `credits > 0` as model usage, and rows/meta carry
 `provider`, `credits` and `temperature_control=false` (Qoder has no
 `temperature`; do not pair these runs with `deepseek-v4.1-flash` runs).
 
-## Self-evolution analyst
+## Self-evolution analyst (v2, two phases)
 
 ```bash
 python -m scripts.qoder_evolve --rows data/runs/evo_r6_train_s26-30.jsonl \
-  --library data/skills/dyn_v4 --tag evo_r6 --max-turns 16
+  --library data/skills/dyn_v4 --tag evo_r6 --max-turns 12
 ```
 
-It builds `data/qoder/bundles/<tag>.json` (per-stage stats, representative
-traces, current skills, stage rules/decks, gate history), then runs one Qoder
-agent query with only these tools:
+It builds a compact **index** (`data/qoder/bundles/<tag>.json`: per-stage stats,
+case list, library index, admission, stage decks/rules; no embedded traces), then
+runs two Qoder queries:
 
-- `workspace_read` / `workspace_list` / `workspace_search` (realpath-checked;
-  `.secrets`, `.env`, `.git`, `node_modules`, `reports/raw` denied)
-- `gitcg_run` (`python -m npc.eval` with scripted/expert policies only, ≤2
-  stages, ≤4 seeds, ≤8 workers; `--raw` must stay under `data/qoder/workspace/`)
-- `write_proposal` (writes only `data/qoder/proposals/<tag>/proposal.json`)
+1. **explore**: `list_games` / `read_row` / `read_trace` / `board_at_step`
+   (raw rows written with `skillloop.run --trace-views`), optional one scripted
+   `gitcg_run`, then a schema-validated `diagnosis.json`. Tool budget: ≤2/2/2/3
+   calls, diagnosis by turn 8.
+2. **propose**: only `workspace_read` + `write_proposal`; writes at most 3
+   Chinese `stage_specific` candidates with evidence refs. `write_proposal`
+   rejects duplicate ids, descriptions >300, bad replaces, wrong stage pins,
+   and quotes that are not literal trace/action substrings.
 
-Built-in Bash/Read/Write/Edit/Web tools are disabled (`tools: []` plus
-`disallowedTools`). The deterministic `skillloop.gate` remains the only
-admission path; the proposal is evidence, never an admission.
+The phase prompts live in `tools/qoder/prompts.mjs`; validation in
+`tools/qoder/schema.mjs`. Built-in Bash/Read/Write/Edit/Web tools are disabled.
+The deterministic `skillloop.gate` remains the only admission path.
+
+### Raw-data / board inspector
+
+```bash
+python -m scripts.qoder_inspect list  --rows data/runs/evo_r6_train_s26-30.jsonl
+python -m scripts.qoder_inspect row   --rows ... --stage timmie --seed 12
+python -m scripts.qoder_inspect trace --rows ... --stage timmie --seed 12 --limit 40
+python -m scripts.qoder_inspect board --rows ... --stage timmie --seed 12 --step 10
+```
+
+`board` reads `decision_views` / `decision_meta` written by
+`skillloop.run --trace-views`; older rows return the rendered trace and an
+explicit "exact view unavailable" marker instead of inventing a board. The
+views include the masked player view (opponent hand/dice hidden), so the agent
+sees exactly the public information the in-game prompt used.
 
 ## Verification
 

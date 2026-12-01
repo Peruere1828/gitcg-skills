@@ -305,3 +305,74 @@ export const SANDBOX_SUMMARY = {
   denied: [...DENY_PREFIXES, ...[...DENY_BASENAMES]],
   commands: ["python -m npc.eval", "python -m scripts.estimate_tau", "python -m scripts.compare_eval_runs"],
 };
+
+/**
+ * Run the read-only JSON/board inspector. The subcommand and paths are checked
+ * here and again in the Python script; no shell is involved.
+ */
+export async function runInspect(args, { timeoutSeconds = 60 } = {}) {
+  if (!Array.isArray(args) || !args.length) throw new Error("inspect args are required");
+  if (!["list", "row", "trace", "board"].includes(args[0])) {
+    throw new Error(`inspect subcommand not allowed: ${args[0]}`);
+  }
+  for (const item of args) {
+    if (typeof item !== "string" || /[\u0000\n\r]/.test(item)) {
+      throw new Error("inspect arguments must be single-line strings");
+    }
+  }
+  const python =
+    process.env.GITCG_PY || "/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python";
+  const env = { ...process.env, PYTHONPATH: REPO, OMP_NUM_THREADS: "1" };
+  for (const key of Object.keys(env)) {
+    if (
+      key.startsWith("QODER") ||
+      key.startsWith("GITCG_LLM") ||
+      key.startsWith("DEEPSEEK") ||
+      key.startsWith("OPENAI") ||
+      key === "SKKEY"
+    ) {
+      delete env[key];
+    }
+  }
+  const timeout = Math.min(120, Math.max(5, Number(timeoutSeconds) || 60));
+  return await new Promise((resolve) => {
+    const child = spawn(python, ["-m", "scripts.qoder_inspect", ...args], {
+      cwd: REPO,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+      shell: false,
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const finish = (payload) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(payload);
+    };
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      setTimeout(() => child.kill("SIGKILL"), 5_000).unref();
+      finish({ exit: null, stdout: "", stderr: `[timeout after ${timeout}s]` });
+    }, timeout * 1000);
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk.toString("utf8");
+      if (stdout.length > 512 * 1024) child.kill("SIGTERM");
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk.toString("utf8");
+      if (stderr.length > 64 * 1024) child.kill("SIGTERM");
+    });
+    child.on("error", (error) => {
+      finish({ exit: null, stdout: "", stderr: String(error?.message || error) });
+    });
+    child.on("close", (code) => {
+      finish({
+        exit: code,
+        stdout: stdout.slice(-256 * 1024),
+        stderr: stderr.slice(-16 * 1024),
+      });
+    });
+  });
+}
