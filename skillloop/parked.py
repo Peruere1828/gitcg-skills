@@ -314,6 +314,7 @@ class ParkedGame:
     completion_tokens: int = 0
     cached_tokens: int = 0
     cost: float = 0.0
+    credits: float = 0.0
     llm_seconds: float = 0.0
     # The prompt prefix is built once per game (like ``SkillAgentPolicy``) and must
     # survive the resume, otherwise the provider cache key changes mid-game.
@@ -352,6 +353,9 @@ class ParkedRunner:
             SkillLibrary.load(self.library_root) if self.library_root else None
         )
         self.library_version = self.library.version if self.library is not None else 0
+        # Provider provenance is filled when the client is built (or passed in).
+        self.provider = ""
+        self.temperature_control = True
         # Fixed stage deck + frozen loadouts, resolved once (same contract as run.py).
         self.stage_decks = _stage_decks_for_spec(spec)
         self.stage_profiles = load_stage_profiles(spec.stage_profiles)
@@ -414,6 +418,10 @@ class ParkedRunner:
             self._client_ready = True
         if self.client is not None and self._meter is None:
             self._meter = _UsageMeter(self.client)
+        config = getattr(self.client, "config", None)
+        if config is not None:
+            self.provider = str(getattr(config, "provider", "") or "")
+            self.temperature_control = bool(getattr(config, "supports_temperature", True))
         return self.client
 
     def _policy(self, task: ParkedGame) -> ParkablePolicy:
@@ -596,6 +604,7 @@ class ParkedRunner:
                     task.completion_tokens += int(usage.get("completion_tokens", 0))
                     task.cached_tokens += int(usage.get("cached_tokens", 0))
                     task.cost += float(usage.get("cost_usd", 0.0))
+                    task.credits += float(usage.get("credits", 0.0))
                     task.llm_seconds += float(usage.get("seconds", 0.0))
                     index, used, error = parse_choice(raw, len(pending.codes))
                     used = tuple(sid for sid in used if sid in pending.retrieved)
@@ -724,6 +733,8 @@ class ParkedRunner:
             "reasoning": self.spec.reasoning,
             "stage_profiles": self.spec.stage_profiles,
             "model": self.spec.model,
+            "provider": self.provider,
+            "temperature_control": self.temperature_control,
             "library_root": self.library_root,
             "library_version": self.library_version,
             "prompt_version": PROMPT_VERSION,
@@ -752,6 +763,7 @@ class ParkedRunner:
             "completion_tokens": task.completion_tokens,
             "cached_tokens": task.cached_tokens,
             "cost_usd": round(task.cost, 6),
+            "credits": round(task.credits, 9),
         }
 
 
@@ -783,21 +795,22 @@ class _ThreadUsage:
         setattr(self._inner, name, value)
 
     def record(self, *, prompt: int, completion: int, seconds: float,
-               cached: int = 0, cost: float = 0.0) -> None:
+               cached: int = 0, cost: float = 0.0, credits: float = 0.0) -> None:
         slot = getattr(self._local, "slot", None)
         if slot is not None:
             slot["prompt_tokens"] += int(prompt)
             slot["completion_tokens"] += int(completion)
             slot["cached_tokens"] += int(cached)
             slot["cost_usd"] += float(cost)
+            slot["credits"] += float(credits)
         self._inner.record(prompt=prompt, completion=completion, seconds=seconds,
-                           cached=cached, cost=cost)
+                           cached=cached, cost=cost, credits=credits)
 
 
 class _UsageMeter:
     """Per-thread usage deltas for one client shared by the scheduler's thread pool."""
 
-    _FIELDS = ("prompt_tokens", "completion_tokens", "cached_tokens", "cost_usd")
+    _FIELDS = ("prompt_tokens", "completion_tokens", "cached_tokens", "cost_usd", "credits")
 
     def __init__(self, client: Any) -> None:
         self.client = client

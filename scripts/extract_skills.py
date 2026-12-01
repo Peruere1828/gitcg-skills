@@ -629,7 +629,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"[extract] {len(profiles)} stage profiles -> {len(candidates)} candidates "
           f"({client.usage.calls} calls, {getattr(client.usage, 'errors', 0)} errors, "
-          f"${client.usage.cost_usd:.4f})")
+          f"${client.usage.cost_usd:.4f}, {getattr(client.usage, 'credits', 0.0):.4f} credits)")
     for skill in candidates:
         print(f"  - {skill.skill_id:40s} [{skill.layer}] {skill.skill_name}")
         print(f"      {skill.description[:100]}")

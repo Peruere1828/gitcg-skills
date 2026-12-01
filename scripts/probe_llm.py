@@ -49,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[probe] base_url={config.base_url}")
     print(f"[probe] model={config.model} session={config.session_id} "
           f"reasoning={config.reasoning_effort} timeout={config.timeout}")
+    print(f"[probe] provider={config.provider} "
+          f"supports_temperature={config.supports_temperature}")
     print(f"[probe] key: present={bool(config.api_key)} len={len(config.api_key)}")
 
     client = build_llm_client()
@@ -74,7 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     if prompt:
         print(f"[probe] cache hit rate = {cached / prompt:.1%} "
               f"({cached}/{prompt} tokens)")
-    print(f"[probe] cost = {client.usage.cost_usd:.6f} USD for {client.usage.calls} calls")
+    print(f"[probe] cost = {client.usage.cost_usd:.6f} USD, "
+          f"{client.usage.credits:.6f} credits for {client.usage.calls} calls")
     return 0 if client.usage.calls == args.repeats else 1
 
 

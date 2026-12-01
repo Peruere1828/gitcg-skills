@@ -284,10 +284,11 @@ def test_cli_accepts_and_moves_current(tmp_path):
     assert skill_gate.main(["--verify", "--library", str(root)]) == 0
 
 
-def _history_row(stage: str, seed: int, three_star: int, tokens: int, errors: int = 0) -> dict:
+def _history_row(stage: str, seed: int, three_star: int, tokens: int, errors: int = 0,
+                 credits: float = 0.0) -> dict:
     row = _row(stage, seed, three_star)
     row.update({"prompt_tokens": tokens // 2, "completion_tokens": tokens - tokens // 2,
-                "llm_errors": errors})
+                "llm_errors": errors, "credits": credits})
     return row
 
 
@@ -316,6 +317,27 @@ def test_zero_usage_is_invalid_not_a_verdict():
     )
     assert fallbacks["invalid"] is True
     assert "LLM client error" in fallbacks["reason"]
+
+
+def test_credit_only_usage_counts_as_model_usage():
+    """Qoder reports 0 tokens and >0 credits; that is still a real model run."""
+    base = [_history_row(stage, seed, 0, 0, credits=0.5)
+            for stage in STAGES for seed in (1, 2)]
+    cand = [_history_row(stage, seed, 1, 0, credits=1.25)
+            for stage in STAGES for seed in (1, 2)]
+    result = evaluate(base, cand, require_model_usage=True)
+    assert result["invalid"] is False
+    assert result["accept"] is True
+    assert result["verdict"] == "accept"
+
+    zero = evaluate(
+        [_history_row(stage, seed, 0, 0, credits=0.0) for stage in STAGES for seed in (1, 2)],
+        [_history_row(stage, seed, 1, 0, credits=0.0) for stage in STAGES for seed in (1, 2)],
+        require_model_usage=True,
+    )
+    assert zero["invalid"] is True
+    assert zero["verdict"] == "invalid"
+    assert "no model usage" in zero["reason"]
 
 
 def test_cli_refuses_to_record_an_invalid_run(tmp_path, capsys):

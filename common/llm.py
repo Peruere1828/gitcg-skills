@@ -71,6 +71,10 @@ class LLMConfig:
     max_tokens: int = 256
     temperature: float = 0.0
     name: str = "openai-compatible"
+    # Provider family (``GITCG_LLM_PROVIDER``): a label for provenance, plus the
+    # switch for endpoints that reject a ``temperature`` field outright (Qoder).
+    provider: str = "openai_compatible"
+    supports_temperature: bool = True
     # OpenCode Console (Go plan) requires a non-empty session id and rejects
     # urllib's default User-Agent at the CDN; both are harmless for other providers.
     session_id: str = "ses_gitcg_default"
@@ -94,15 +98,19 @@ class LLMUsage:
     total_seconds: float = 0.0
     cached_tokens: int = 0
     cost_usd: float = 0.0
+    # Providers that bill in credits instead of tokens (Qoder) report no token
+    # counts at all, so credits are the only usage signal those arms produce.
+    credits: float = 0.0
 
     def record(self, *, prompt: int, completion: int, seconds: float,
-               cached: int = 0, cost: float = 0.0) -> None:
+               cached: int = 0, cost: float = 0.0, credits: float = 0.0) -> None:
         self.calls += 1
         self.prompt_tokens += int(prompt)
         self.completion_tokens += int(completion)
         self.total_seconds += float(seconds)
         self.cached_tokens += int(cached)
         self.cost_usd += float(cost)
+        self.credits += float(credits)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -113,6 +121,7 @@ class LLMUsage:
             "total_seconds": round(self.total_seconds, 3),
             "cached_tokens": self.cached_tokens,
             "cost_usd": round(self.cost_usd, 6),
+            "credits": round(self.credits, 9),
         }
 
 
@@ -127,6 +136,18 @@ def _read_env_file(path: Path) -> dict[str, str]:
         key, value = line.split("=", 1)
         values[key.strip()] = value.strip().strip('"').strip("'")
     return values
+
+
+def _parse_bool_env(key: str, value: str) -> bool:
+    """Parse a ``GITCG_LLM_*`` boolean, refusing typos instead of guessing."""
+    text = value.strip().lower()
+    if text in {"1", "true", "yes", "on"}:
+        return True
+    if text in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(
+        f"{key}={value!r} is not a boolean; use 1/true/yes/on or 0/false/no/off"
+    )
 
 
 def load_llm_config(name: str | None = None) -> LLMConfig | None:
@@ -145,6 +166,15 @@ def load_llm_config(name: str | None = None) -> LLMConfig | None:
     model = pick("GITCG_LLM_MODEL", "DEEPSEEK_MODEL")
     if not (base_url and api_key and model):
         return None
+    provider = pick("GITCG_LLM_PROVIDER") or "openai_compatible"
+    temperature_flag = pick("GITCG_LLM_SUPPORTS_TEMPERATURE")
+    if temperature_flag is None:
+        # Qoder's OpenAI-compatible bridge rejects the ``temperature`` field.
+        supports_temperature = not provider.strip().lower().startswith("qoder")
+    else:
+        supports_temperature = _parse_bool_env(
+            "GITCG_LLM_SUPPORTS_TEMPERATURE", temperature_flag
+        )
     return LLMConfig(
         base_url=base_url,
         model=model,
@@ -153,6 +183,8 @@ def load_llm_config(name: str | None = None) -> LLMConfig | None:
         max_tokens=int(pick("GITCG_LLM_MAX_TOKENS") or 256),
         temperature=float(pick("GITCG_LLM_TEMPERATURE") or 0.0),
         name=name or (pick("GITCG_LLM_NAME") or "deepseek"),
+        provider=provider,
+        supports_temperature=supports_temperature,
         session_id=pick("GITCG_LLM_SESSION") or "ses_gitcg_default",
         reasoning_effort=(pick("GITCG_LLM_REASONING") or "none"),
         user_agent=pick("GITCG_LLM_USER_AGENT") or "gitcg-skills/1.0",
@@ -244,12 +276,21 @@ class LLMClient:
         cost = usage.get("cost")
         if not cost:
             cost = opencode.get("list_cost") or 0.0
+        # Qoder reports only ``credits`` (no token counts); accept either spelling
+        # and the nested opencode block, whichever the bridge sends.
+        credits = (
+            usage.get("credits")
+            or usage.get("total_credits")
+            or opencode.get("credits")
+            or 0.0
+        )
         self.usage.record(
             prompt=int(usage.get("prompt_tokens", 0) or 0),
             completion=int(usage.get("completion_tokens", 0) or 0),
             seconds=seconds,
             cached=int(details.get("cached_tokens", 0) or 0),
             cost=float(cost or 0.0),
+            credits=float(credits or 0.0),
         )
 
     def chat(
@@ -266,10 +307,13 @@ class LLMClient:
             "model": model or self.config.model,
             "messages": list(messages),
             "max_tokens": int(max_tokens or self.config.max_tokens),
-            "temperature": float(
-                self.config.temperature if temperature is None else temperature
-            ),
         }
+        # Some providers (Qoder) reject an unknown ``temperature`` field, so when
+        # the config says the field is unsupported it is omitted entirely.
+        if self.config.supports_temperature:
+            payload["temperature"] = float(
+                self.config.temperature if temperature is None else temperature
+            )
         if response_format_json:
             payload["response_format"] = {"type": "json_object"}
         # OpenCode's DeepSeek spends completion tokens on hidden reasoning; with a

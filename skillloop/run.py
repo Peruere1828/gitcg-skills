@@ -217,6 +217,15 @@ class RunSpec:
             # or ``git add`` alone must not invalidate an in-flight grid.
             "prompt_version": PROMPT_VERSION,
             "code_hash": _code_hash(),
+            # A Qoder run must never resume into an old OpenAI run (and vice
+            # versa). Add the key only for non-default providers so existing
+            # meta files keep their byte-identical fingerprint.
+            **(
+                {"provider": os.environ["GITCG_LLM_PROVIDER"]}
+                if os.environ.get("GITCG_LLM_PROVIDER")
+                and os.environ["GITCG_LLM_PROVIDER"] != "openai_compatible"
+                else {}
+            ),
         }
 
 
@@ -624,6 +633,8 @@ def play_one(payload: dict[str, Any]) -> dict[str, Any]:
         "reasoning": spec.reasoning,
         "stage_profiles": spec.stage_profiles,
         "model": spec.model,
+        "provider": (getattr(getattr(client, "config", None), "provider", "") or "") if client is not None else "",
+        "temperature_control": bool(getattr(getattr(client, "config", None), "supports_temperature", True)) if client is not None else True,
         "library_root": library_root,
         "library_version": library_version,
         "skill_loadout_hash": loadout.fingerprint() if loadout is not None else "",
@@ -646,6 +657,7 @@ def play_one(payload: dict[str, Any]) -> dict[str, Any]:
         "completion_tokens": int(getattr(usage, "completion_tokens", 0) or 0),
         "cached_tokens": int(getattr(usage, "cached_tokens", 0) or 0),
         "cost_usd": round(float(getattr(usage, "cost_usd", 0.0) or 0.0), 6),
+        "credits": round(float(getattr(usage, "credits", 0.0) or 0.0), 9),
         # Prompt provenance: the version constant plus the actual system-prefix
         # hashes seen in this game (empty for scripted/contestant games, which make
         # no LLM decision).
@@ -724,6 +736,9 @@ def _write_meta(
         },
         "n_games": len(rows),
         "out": str(out),
+        "provider": sorted({str(row.get("provider") or "") for row in rows if row.get("provider")}),
+        "temperature_control": sorted({bool(row.get("temperature_control", True)) for row in rows}),
+        "credits": round(sum(float(row.get("credits") or 0.0) for row in rows), 9),
     }
     meta_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
                          encoding="utf-8")
@@ -914,6 +929,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "completion_tokens": sum(int(r.get("completion_tokens") or 0) for r in valid),
         "cached_tokens": sum(int(r.get("cached_tokens") or 0) for r in valid),
         "cost_usd": round(sum(float(r.get("cost_usd") or 0.0) for r in valid), 6),
+        "credits": round(sum(float(r.get("credits") or 0.0) for r in valid), 9),
         "per_stage": {
             stage: {
                 "n": bucket["n"],

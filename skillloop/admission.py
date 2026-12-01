@@ -261,16 +261,22 @@ def _valid_keys(rows: Iterable[dict[str, Any]]) -> set[tuple[str, int]]:
     return keys
 
 
-def _model_usage(rows: Iterable[dict[str, Any]]) -> tuple[int, int]:
-    """``(tokens, llm_errors)`` over valid rows; both must be real for an LLM arm."""
+def _model_usage(rows: Iterable[dict[str, Any]]) -> tuple[int, float, int]:
+    """``(tokens, credits, llm_errors)`` over valid rows.
+
+    Credits are a float: Qoder-style arms bill in credits and report zero tokens,
+    so ``credits`` is what proves the model was actually reached.
+    """
     tokens = 0
+    credits = 0.0
     errors = 0
     for row in rows:
         if row.get("error") or row.get("truncated"):
             continue
         tokens += int(row.get("prompt_tokens") or 0) + int(row.get("completion_tokens") or 0)
+        credits += float(row.get("credits") or 0.0)
         errors += int(row.get("llm_errors") or 0)
-    return tokens, errors
+    return tokens, credits, errors
 
 
 def evaluate(
@@ -297,10 +303,10 @@ def evaluate(
     sample smaller and its absence uninformative.
 
     ``require_model_usage`` marks the comparison **invalid** (not "rejected") when
-    an LLM arm produced no tokens or recorded client errors: an expired key makes
-    every decision fall back to the expert, the two arms then inject different
-    text but play identical games, and the gate reports a clean Δ=0. Invalid runs
-    must not enter the ledger or roll back the library.
+    an LLM arm produced no tokens *and* no credits, or recorded client errors: an
+    expired key makes every decision fall back to the expert, the two arms then
+    inject different text but play identical games, and the gate reports a clean
+    Δ=0. Invalid runs must not enter the ledger or roll back the library.
     """
     keys_a = _valid_keys(rows_a)
     keys_b = _valid_keys(rows_b)
@@ -334,16 +340,18 @@ def evaluate(
     invalid = False
     if require_model_usage:
         tokens = 0
+        credits = 0.0
         llm_errors = 0
         for rows in (rows_a, rows_b):
-            arm_tokens, arm_errors = _model_usage(rows)
+            arm_tokens, arm_credits, arm_errors = _model_usage(rows)
             tokens += arm_tokens
+            credits += arm_credits
             llm_errors += arm_errors
-        if tokens <= 0:
+        if tokens <= 0 and credits <= 0:
             invalid = True
             reasons.append(
-                "no model usage in either arm (0 tokens): the LLM was never reached, "
-                "so the comparison is not evidence"
+                "no model usage in either arm (0 tokens and 0 credits): the LLM was "
+                "never reached, so the comparison is not evidence"
             )
         if llm_errors:
             invalid = True

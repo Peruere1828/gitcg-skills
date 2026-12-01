@@ -137,3 +137,44 @@ def test_response_without_usage_is_not_invented(monkeypatch):
     assert client.chat([{"role": "user", "content": "hi"}]) == "ok"
     assert client.usage.as_dict()["calls"] == 0
     assert client.usage.as_dict()["cost_usd"] == 0.0
+
+
+def test_qoder_omits_temperature_and_records_credits(monkeypatch):
+    """Qoder bills in credits and rejects ``temperature``; both must be handled."""
+    payloads: list[dict] = []
+    usages = [
+        {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0,
+         "credits": 0.5, "total_credits": 0.5},
+        {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0,
+         "total_credits": 0.25},
+    ]
+
+    def fake_urlopen(request, *args, **kwargs):
+        payloads.append(json.loads(request.data.decode("utf-8")))
+        return _response({
+            "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+            "usage": usages.pop(0),
+        })
+
+    monkeypatch.setattr(llm.urllib.request, "urlopen", fake_urlopen)
+    client = LLMClient(_config(provider="qoder_sdk", supports_temperature=False))
+    assert client.chat([{"role": "user", "content": "hi"}], temperature=0.7) == "ok"
+    assert client.chat([{"role": "user", "content": "hi"}]) == "ok"
+
+    assert len(payloads) == 2
+    for payload in payloads:
+        assert "temperature" not in payload          # even when the caller passes one
+        assert payload["max_tokens"] == 256          # max_tokens is never dropped
+    usage = client.usage.as_dict()
+    assert usage["calls"] == 2
+    assert usage["prompt_tokens"] == 0
+    assert usage["credits"] == pytest.approx(0.75)   # usage.credits + total_credits
+
+    # A temperature-capable provider keeps the old payload shape.
+    payloads.clear()
+    usages.append({"prompt_tokens": 1, "completion_tokens": 1})
+    plain = LLMClient(_config())
+    chat = plain.chat([{"role": "user", "content": "hi"}], temperature=0.3)
+    assert chat == "ok"
+    assert payloads[0]["temperature"] == pytest.approx(0.3)
+    assert plain.usage.credits == 0.0
