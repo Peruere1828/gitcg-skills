@@ -1,10 +1,12 @@
-# 008 — Qoder 小规模自进化包：一轮有害、一轮未确认
+# 008 — Qoder 小规模自进化包：一轮有害、一轮信号证伪
 
-- status: open（2026-12-03 实测；真实库未动，`current=6`）
+- status: closed（2026-12-03；100-seed 确认 +1pp、p=0.5，小样本正效应证伪；真实库未动，`current=6`）
 - 证据：`data/qoder/evolution/`（训练行、copy library v12、package gate 报告；gitignored）；
-  报告 [`../reports/qoder_evolution_smoke_20261203.md`](../reports/qoder_evolution_smoke_20261203.md)。
+  报告 [`../reports/qoder_evolution_smoke_20261203.md`](../reports/qoder_evolution_smoke_20261203.md)、
+  [`../reports/qoder_large_sample_20261203.md`](../reports/qoder_large_sample_20261203.md)。
 - 口径：Qoder `DeepSeek-Flash`，对局 `effort=none`、抽取 `effort=high`、8 workers；
-  训练 seeds 11–15（R1）/16–20（R2），评测 seeds 21–40（R1/R2 20 seeds）、41–80（R2 40 seeds）。
+  训练 seeds 11–15（R1）/16–20（R2），评测 seeds 21–40（R1/R2 20 seeds）、
+  41–80（R2 40 seeds）、41–140（R2 100 seeds）。
 
 ## 现象
 
@@ -18,16 +20,19 @@
 | R2 | blanche | 2/5 | 41–60（20） | 5/20 | 6/20 | +0.05 | 0.500 | 拒绝 |
 | R2 | chefmao | 1/5 | 41–60（20） | 1/20 | 5/20 | **+0.20** | 0.109 | 拒绝 |
 | R2 | chefmao | 1/5 | 41–80（40） | 7/40 | 12/40 | **+0.125** | 0.113 | 拒绝 |
+| R2 确认 | chefmao | 1/5 | 41–140（100） | 13/100 | 14/100 | **+0.010** | 0.500 | 拒绝；同 40 seeds 重跑不复现 |
 
-R2 chefmao 的 +20pp 在扩到 40 seeds 后缩到 +12.5pp；d10=3、d01=8，
-近似 95% CI ≈ [−0.03, +0.28]，仍跨 0。
+R2 chefmao 的 +20pp 在扩到 40 seeds 后缩到 +12.5pp，扩到 100 seeds 后只剩
++1pp（见下节）；40 seeds 时 d10=3、d01=8，近似 95% CI ≈ [−0.03, +0.28]，仍跨 0。
 
 ## 为什么失败
 
 - 训练块只有 5 seeds/关，抽取看到的是「这一小撮失败」，候选很容易过拟合具体 seed 的线路。
 - Qoder 没有 `temperature`，同一 seed 的决策会变；20 seeds 的 +20pp 既可能是噪声，
-  也可能是小样本选择偏差（与 `failures/007` 同型）。
-- 每关只做 20–40 seeds 的精确检验；+12.5pp 在 40 seeds 下 p≈0.11，确认不了。
+  也可能是小样本选择偏差（与 `failures/007` 同型）。100-seed 重跑已证实这一点：
+  同一 40 seeds 的 candidate 从 12/40 回到 7/40（见下节）。
+- 每关原先只做 20–40 seeds 的精确检验；+12.5pp 在 40 seeds 下 p≈0.11，
+  扩到 100 seeds 后归零，说明当时连「方向」都没有稳定下来。
 - Qoder 抽取的候选文本偏长（R2 chefmao 322/369 字符），且同关出现重复 `skill_id`
   （代码自动改名 `_2`）；这些会让注入 prompt 拥挤，但不改变「效应不显著」的结论。
 
@@ -36,7 +41,7 @@ R2 chefmao 的 +20pp 在扩到 40 seeds 后缩到 +12.5pp；d10=3、d01=8，
 - 两轮 0 个包被采纳；真实 `data/skills/dyn_v4` 的 `library.json`、`admission.json`、
   `history/*` 哈希逐一未变，`current=6`；`reports/loadouts` 也没有改动。
 - 实验只写 `data/qoder/evolution/` 与 `data/gate/`（gitignored）。
-- 不能把 R2 chefmao 的 +12.5pp 写成结论；它只是「值得用更大样本重开」的信号。
+- 不能把 R2 chefmao 的 +12.5pp 写成结论；100-seed 确认已把它证伪（+1pp，p=0.5）。
 
 ## 2026-12-03 v2 修复
 
@@ -50,11 +55,51 @@ Qoder 管线已改成两阶段（explore → propose）+ schema 校验：
 `replaces` 清空并记 `bad_replaces`（无重试循环时保留候选文本）；
 `tests/test_skill_extract.py` 新增 322/369 字符、重复 id、跨关/跨层 replaces 的 fixture。
 真实 Qoder 小抽取（timmie 2 局）2 条候选、0 rejected、0 errors、4.09 credits；name 24/30 字符、desc 198/146 字符、replaces 均为同关 stage_specific。
-本失败条目的**小样本效应**部分仍 open（R2 chefmao +12.5pp/40 seeds p=0.113）。
+本失败条目的**小样本正效应**已由下节的 100-seed 确认证伪；schema 修复已落地。
+
+## 2026-12-03 100-seed 确认：信号消失
+
+预注册（`data/qoder/evolution/large_sample_plan.json`）的 H1 已执行：chefmao，
+seeds 41–140，两臂各 100 局，base v6 vs `cand_v12_r2`，8 workers，单侧 α=0.025
+（3 测试 Holm 下阈值 0.00833）：
+
+| 臂 | 3★ | 比率 |
+|---|---|---|
+| base v6 | 13/100 | 0.130 |
+| cand v12 | 14/100 | 0.140 |
+
+Δ=+0.010，d10=11、d01=12，单侧 p=0.500，**拒绝**。95% CI（配对近似）
+≈ [−0.084, +0.104]；按 13% 基线，100 seeds/臂对 15pp 效应只有约 75% 功效，
+10pp 约 45%，5pp 约 16%（单侧 0.025 近似）。
+
+### 同种子重跑不复现
+
+把 100-seed 结果限制到旧的 41–80（同一库、同一 prompt、同一 loadout）：
+base 7/40（旧 7/40），candidate **7/40（旧 12/40）**；candidate 有 11/40 个 seed
+的 3★ 翻转，base 也有 10/40 翻转。逐行对比没有配置漂移
+（`prompt_version=2026-11-25`、`system_hash=c54f2c04b8d4`、`skill_loadout_hash`
+相同；`library_version`/`deck` 相同），变的是 `llm_calls`/`credits`/`rounds`。
+行里 `provider=qoder_sdk`、`temperature_control=false`。
+
+结论：Qoder 没有 `temperature`，同一 seed 不锁定对局轨迹；旧 40-seed 的
+**+12.5pp** / `p=0.113` 是一次噪声抽样，不是可复现的效应。seed 配对只能对齐洗牌，
+不能对齐 LLM 的决策随机性。
+
+### 对后续的含义
+
+- chefmao 候选不采纳；R2 的 +20pp/+12.5pp 从「值得扩样」改判为「已证伪」。
+- timmie/blanche 两组按用户要求暂停，尚未执行；预注册的 3 测试 Holm 只消耗了 1 个。
+- 以后 Qoder 包级检验要先把随机性处理掉：每臂每 seed 重跑 k 次取平均，
+  或用非配对两样本检验并显著增大 n；不能把单次 seed 配对当成确定性 A/B。
+
+详细数字与复现命令见 [`../reports/qoder_large_sample_20261203.md`](../reports/qoder_large_sample_20261203.md)。
 
 ## 重开条件
 
 1. 训练块 ≥20 seeds/关，评测包 ≥100 seeds（两臂 200 局），预注册并做 Holm；
 2. 候选只允许同关、同层 `replaces`；`skill_id` 唯一、description ≤300 字符；
 3. 先修正抽取 prompt 的重复 id / 长度约束，并用同一批 rows 做 A/B 比较候选文本；
-4. 任何接受都必须走 `package_gate`/`skill_gate` 的配对证据；Qoder 自评不算。
+4. 任何接受都必须走 `package_gate`/`skill_gate` 的配对证据；Qoder 自评不算；
+5. Qoder 无 `temperature`：同 seed 重跑会翻转 ~25% 的 3★，所以包级检验需每臂
+   重跑 ≥2 次取平均，或改用非配对两样本检验并增大 n；单次 seed 配对不构成
+   可复现的 A/B。

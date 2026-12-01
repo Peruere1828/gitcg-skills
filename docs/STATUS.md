@@ -148,16 +148,17 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | 吞吐 | 同配置 seeds 1–13（13 局）：244 calls、1 次解析回落、5/13 3★、80.4 s、30.2 credits；**同一 seed 的 3★ 会变**（无 temperature） |
 | 抽取 | 同一 bridge，`effort=high`；timmie 1 call → 2 candidates，4.10 credits |
 | 自进化分析 | `scripts/qoder_evolve.py` + `tools/qoder/evolve.mjs`：16 turns / 232 s / 11.99 credits；强制实验 `gitcg_run` 真实 `npc.eval` exit 0（2.75 s） |
-| 小规模自进化 | 2 关（blanche/chefmao）× 5 seeds × 2 轮：R1 blanche +0.05（p=0.5）、chefmao −0.30（p=0.996，方向为负）；R2 blanche +0.05、chefmao +0.20→40 seeds +0.125（p=0.113）；**0 采纳**；真实库/ledger 未变（见 [`failures/008`](./failures/008-qoder-small-evolution-package.md)） |
+| 小规模自进化 | 2 关（blanche/chefmao）× 5 seeds × 2 轮：R1 blanche +0.05（p=0.5）、chefmao −0.30（p=0.996，方向为负）；R2 blanche +0.05、chefmao +0.20→40 seeds +0.125（p=0.113）；**100 seeds 确认 13/100 vs 14/100（Δ+1pp，p=0.5，拒绝）**，同 40 seeds 重跑 candidate 12/40→7/40（11 个 seed 翻转）→ 旧信号为噪声；**0 采纳**；真实库/ledger 未变（见 [`failures/008`](./failures/008-qoder-small-evolution-package.md)） |
 | Prompt v2 | 两阶段：explore（raw tools + diagnosis）→ propose（只写候选）；`write_diagnosis`/`write_proposal` 由 zod+语义校验拦截重复 id、>300 字符、跨关 replaces、无证据 quote。v2 smoke：explore 54.4 s/3.00 credits，propose 37.8 s/2.43 credits，validation ok（旧单阶段 232 s/12.0） |
 | 抽取校验 | `skillloop/proposal.py` 与 Qoder 同规则：重复 `skill_id` 拒绝（不再 `_2`）、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；真实 Qoder timmie 抽取 2 candidates / 0 rejected / 0 errors / 4.09 credits（name 24/30，desc 198/146，replaces 同关） |
 | 原始数据工具 | `list_games`/`read_row`/`read_trace`/`board_at_step` + `scripts/qoder_inspect.py`；`skillloop.run --trace-views` 持久化 `decision_views`/`decision_meta`，旧行明确降级到 trace |
 | 基线对照 | Qoder `llm_empty` 5/20、`static` 7/20（4 关 × seeds 11–15；0 errors；115/108 s；52.7/39.7 credits）；配对 Δ=+0.10，p=0.363，不显著 |
 | 记账 | 行/meta：`provider=qoder_sdk`、`credits`、`temperature_control=false`；`admission` 接受 `credits>0` 作为模型用量 |
-| 限制 | Qoder 无 `temperature`、tokens=0；**不能与 `deepseek-v4.1-flash` 历史配对**；`max_tokens` 不生效 |
+| 限制 | Qoder 无 `temperature`、tokens=0；**不能与 `deepseek-v4.1-flash` 历史配对**；`max_tokens` 不生效；同一 seed 重跑 3★ 会翻转（chefmao 41–80 重跑 10–11/40），seed 配对不控轨迹 |
 | 密钥 | PAT 在 `.secrets/qoder_pat`（0600，gitignored），从 `/home/ubuntuaaa/projects/tmp/key.txt` 复制；npm 包只在 `tools/qoder/`，不进 global |
 
-完整证据与复现命令见 [`../reports/qoder_integration_20261203.md`](../reports/qoder_integration_20261203.md)。
+完整证据与复现命令见 [`../reports/qoder_integration_20261203.md`](../reports/qoder_integration_20261203.md)；
+100-seed 扩样与同种子重跑见 [`../reports/qoder_large_sample_20261203.md`](../reports/qoder_large_sample_20261203.md)。
 
 ## 5. 运行命令（当前有效）
 
@@ -233,8 +234,9 @@ GITCG_LLM_BUDGET_USD=... "$PY" -m skillloop.run --group static \
 4. 按 50 seeds/关、4–6 workers 跑配对；门控按 `EVAL_PROTOCOL.md §4`。
 5. 任何 prompt 改动：重采两份样本（`reports/prompts/`），并记录 `prompt_version`。
 6. Qoder 接入已完成（§4.2）：对局 `effort=none`、抽取/分析 `high`、并发 8。
-   下一步用 Qoder 复跑 100-seed 包级检验与抽取 A/B；Qoder run 必须单独口径，
-   不与旧端点数字配对。
+   chefmao 100-seed 已完成并拒绝（13/100 vs 14/100，p=0.5）；timmie/blanche 暂停。
+   后续 Qoder 包级检验需每臂重跑或改用非配对检验（无 `temperature`，seed 不锁定轨迹）；
+   Qoder run 必须单独口径，不与旧端点数字配对。
 
 ## 9. 历史
 

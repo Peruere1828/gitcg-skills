@@ -30,6 +30,7 @@
 | Qoder 对局用 SDK daemon、`effort=none`、并发 8；抽取/分析用 `high` | Qoder 默认 effort 极慢；`none` 实测 8 并发 2.76 s/批、0 错误；只返回 credits，行/meta 记 `provider`/`credits`/`temperature_control=false`（`reports/qoder_integration_20261203.md`） |
 | Qoder 自进化 agent 用两阶段 + schema | explore 只读原始局/`board_at_step` 写 diagnosis，propose 只写候选；`write_proposal` 拒绝重复 id、>300 字符、跨关 replaces、无 trace/decision 子串的 quote；`--trace-views` 持久化逐决策视图（`reports/qoder_evolution_agent_v2_20261203.md`） |
 | 抽取候选走 `skillloop/proposal.py` | 重复 id 拒绝、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；结构化抽取与 Qoder 共用同一套语义规则 |
+| Qoder 包级检验不能只做单次 seed 配对 | 无 `temperature`，同 seed 重跑会翻转 ~25% 的 3★（chefmao 41–80：candidate 12/40→7/40，11 个 seed 翻转）；100 seeds 只对 ≥15pp 效应有 ~75% 功效。每臂重复 k 次取平均，或改用非配对检验（`reports/qoder_large_sample_20261203.md`） |
 
 ## 3. 候选方法（未验证）
 
