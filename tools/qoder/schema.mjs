@@ -24,6 +24,17 @@ const EvidenceRef = z
   })
   .strict();
 
+const WinningLine = z
+  .object({
+    stage: z.string().min(1).max(40),
+    seed: z.number().int().positive(),
+    step: z.number().int().min(0).max(500),
+    quote: z.string().min(4).max(240),
+    observation: z.string().min(10).max(300),
+    contrast: z.string().min(10).max(500),
+  })
+  .strict();
+
 const Conditions = z
   .object({
     stages: z.array(z.string().min(1)).length(1),
@@ -86,6 +97,7 @@ export const DiagnosisSchema = z
             stage: z.string().min(1).max(40),
             diagnosis: z.string().min(10).max(1500),
             quantitative: z.record(z.string(), z.any()).optional(),
+            winning_line: WinningLine.optional(),
             evidence: z.array(EvidenceRef).min(1).max(5),
             candidate_directions: z.array(z.string().min(5).max(300)).max(4),
           })
@@ -237,6 +249,10 @@ export function validateDiagnosis(value, { rowsPath }) {
       const problem = refError(ref, rows);
       if (problem) issues.push(`stage_findings[${index}].${problem}`);
     }
+    if (finding.winning_line) {
+      const problem = refError(finding.winning_line, rows);
+      if (problem) issues.push(`stage_findings[${index}].winning_line.${problem}`);
+    }
   }
   return { ok: issues.length === 0, issues, value: parsed.data };
 }
@@ -250,17 +266,37 @@ export function validateProposal(value, { rowsPath, libraryPath }) {
   const library = loadLibrary(libraryPath);
   const issues = [];
   const ids = new Set();
+  const stageCounts = new Map();
   for (const [index, candidate] of parsed.data.candidates.entries()) {
     if (ids.has(candidate.skill_id)) {
       issues.push(`candidates[${index}].skill_id ${candidate.skill_id} is duplicated`);
     }
     ids.add(candidate.skill_id);
+    stageCounts.set(candidate.stage, (stageCounts.get(candidate.stage) || 0) + 1);
     issues.push(...candidateError(candidate, index, rows, library));
+    const stageRows = [...rows.values()].filter((row) => row.stage === candidate.stage);
+    const hasThree = stageRows.some((row) => row.three_star);
+    const refs = candidate.evidence
+      .map((ref) => rows.get(`${ref.stage}:${ref.seed}`))
+      .filter(Boolean);
+    if (hasThree && !refs.some((row) => row.three_star)) {
+      issues.push(`candidates[${index}].evidence must include a 3★ game for contrast`);
+    }
+    if (refs.length && !refs.some((row) => !row.three_star)) {
+      issues.push(`candidates[${index}].evidence must include a failure game`);
+    }
+  }
+  for (const [stage, count] of stageCounts.entries()) {
+    if (count > 2) issues.push(`at most 2 candidates per stage (${stage}: ${count})`);
   }
   for (const [index, finding] of parsed.data.stage_findings.entries()) {
     for (const ref of finding.evidence) {
       const problem = refError(ref, rows);
       if (problem) issues.push(`stage_findings[${index}].${problem}`);
+    }
+    if (finding.winning_line) {
+      const problem = refError(finding.winning_line, rows);
+      if (problem) issues.push(`stage_findings[${index}].winning_line.${problem}`);
     }
   }
   return { ok: issues.length === 0, issues, value: parsed.data };

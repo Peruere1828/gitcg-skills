@@ -87,3 +87,9 @@ prompt），candidate 是 **7/40**，而旧 40-seed 包是 **12/40**。逐 seed 
 - 预注册的 timmie/blanche 两组按用户要求暂停，尚未执行；Holm 的 3 个测试只消耗 1 个。
 - 以后 Qoder 包级检验先处理随机性：每臂每 seed 重跑 k 次取平均，或改用非配对
   两样本检验并显著增大 n；不要再用单次 seed 配对当确定性 A/B。
+
+## 后续
+
+legacy 候选证伪后，两阶段 agent 的上下文修复与对比式候选（chefmao seeds 16–20，
+40 seeds 3/40 vs 5/40，p=0.3438，未采纳）见
+[`qoder_agent_contrastive_20261203.md`](./qoder_agent_contrastive_20261203.md)。

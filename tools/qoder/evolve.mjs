@@ -443,31 +443,24 @@ async function runPhase(phase, system, user, tools, maxTurns) {
 }
 
 const bundlePath = bundle.relative;
-const explore = explorePrompt({
-  bundlePath,
-  rowsPath,
-  viewsAvailable: Boolean(bundleData.views_available),
-  cases: bundleData.cases || [],
-  perStage: Object.fromEntries(
-    Object.entries(bundleData.per_stage || {}).map(([stage, item]) => [
-      stage,
-      {
-        n: item.n,
-        three_star: item.three_star,
-        rate: item.three_star_rate,
-        failures: item.objective_failures,
-      },
-    ]),
-  ),
-  stageObjectives: bundleData.stage_objectives || {},
-  stageDecks: bundleData.stage_decks || {},
-  specialRules: bundleData.special_rules || {},
-  task: TASK,
-});
+const perStage = Object.fromEntries(
+  Object.entries(bundleData.per_stage || {}).map(([stage, item]) => [
+    stage,
+    {
+      n: item.n,
+      three_star: item.three_star,
+      rate: item.three_star_rate,
+      failures: item.objective_failures,
+      example_seeds: item.example_seeds,
+    },
+  ]),
+);
 const libraryIndex = (bundleData.library?.skills || []).map((skill) => ({
   id: skill.skill_id,
   layer: skill.layer,
   stages: skill.stages || [],
+  skill_name: skill.skill_name,
+  description: skill.description,
 }));
 const stageObjectives = bundleData.stage_objectives || Object.fromEntries(
   Object.entries(bundleData.per_stage || {}).map(([stage, item]) => [
@@ -475,6 +468,24 @@ const stageObjectives = bundleData.stage_objectives || Object.fromEntries(
     Object.keys(item.objective_n || {}).map((type) => ({ type, text: "" })),
   ]),
 );
+const sharedContext = {
+  gameRules: bundleData.game_rules || "",
+  deckFacts: bundleData.deck_facts || {},
+  specialRulesText: bundleData.special_rules_text || {},
+  stageDecks: bundleData.stage_decks || {},
+  specialRules: bundleData.special_rules || {},
+  perStage,
+  cases: bundleData.cases || [],
+  stageObjectives,
+  libraryIndex,
+};
+const explore = explorePrompt({
+  bundlePath,
+  rowsPath,
+  viewsAvailable: Boolean(bundleData.views_available),
+  ...sharedContext,
+  task: TASK,
+});
 
 if (has("dry-run")) {
   const placeholder = {
@@ -487,8 +498,7 @@ if (has("dry-run")) {
     rowsPath,
     libraryPath,
     diagnosis: diagnosis || placeholder,
-    libraryIndex,
-    stageObjectives,
+    ...sharedContext,
   });
   console.log(JSON.stringify({ explore, propose, rowsPath, libraryPath, out: path.relative(REPO, out.absolute) }, null, 2));
   await shutdownDaemon();
@@ -541,8 +551,7 @@ if (PHASE === "propose" || PHASE === "all") {
     rowsPath,
     libraryPath,
     diagnosis,
-    libraryIndex,
-    stageObjectives,
+    ...sharedContext,
   });
   const result = await runPhase(
     "propose",

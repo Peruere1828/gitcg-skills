@@ -59,6 +59,13 @@ v2 的 Qoder 管线与结构化抽取路径（`skillloop/proposal.py`）都已�
 入口：`scripts/qoder_evolve.py`（构建索引）→ `tools/qoder/evolve.mjs`（Phase 1 explore →
 Phase 2 propose）。两阶段各用独立 system prompt，Phase 2 不再拿到探索工具。
 
+> **2026-12-03 更新**：两阶段现在都注入 `GAME_RULES_V2`（4031 字符）、`deck_facts`
+> （角色/元素/卡牌计数）、`special_rules_text`、per-stage 统计、case 索引和库内技能正文；
+> phase 1 要求写 `winning_line`（3★ seed/step/quote/contrast），phase 2 要求每条候选
+> 同时引用 3★ 与失败证据、每关 ≤2 条。下面 3.2/3.3 是旧版原文；当前原文以
+> `tools/qoder/prompts.mjs` 和 `evolve.mjs --dry-run` 为准，实测见
+> [`../qoder_agent_contrastive_20261203.md`](../qoder_agent_contrastive_20261203.md)。
+
 ### 3.1 证据索引（`data/qoder/bundles/<tag>.json`）
 
 v2 只给索引，不再内嵌 12 KB trace：
@@ -71,6 +78,7 @@ v2 只给索引，不再内嵌 12 KB trace：
 | `library` | 版本、40 条技能的 id/layer/stages/name/description/replaces |
 | `admission` | current/baseline/最近 5 条门禁 |
 | `stage_decks` / `special_rules` / `expert_decks` | 固定牌组、关卡规则、可用 expert deck |
+| `game_rules` / `deck_facts` / `special_rules_text` | 决策 prompt 同款规则、角色/卡牌计数、人类可读关卡规则 |
 
 原始逐局内容由工具按需读取：
 

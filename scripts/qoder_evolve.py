@@ -166,11 +166,37 @@ def build_bundle(
                 stage: entries[stage] for stage in per_stage if stage in entries
             }
 
+    # The agent must see the same fixed rules/deck facts as the decision prompt
+    # and the structured extractor.  ``stage_decks`` alone is only a slug plus a
+    # note; ``deck_facts`` carries the actual characters and card counts, and
+    # ``special_rules_text`` is the human-readable wording used by prompt_v2.
+
     decks_path = REPO / "configs/stage_decks.json"
     decks_payload = (
         json.loads(decks_path.read_text(encoding="utf-8")) if decks_path.exists() else {}
     )
     decks = decks_payload.get("stages", decks_payload) if isinstance(decks_payload, dict) else {}
+    try:
+        from skillloop.prompt_v2 import GAME_RULES_V2, stage_special_rules_text
+        from scripts.extract_skills import deck_facts_text
+
+        deck_slugs: dict[str, str] = {}
+        for stage, entry in decks.items():
+            slug = entry.get("deck") if isinstance(entry, dict) else entry
+            if isinstance(slug, str) and slug.strip():
+                deck_slugs[str(stage)] = slug.strip()
+        deck_facts = {
+            stage: deck_facts_text(deck_slugs.get(stage, "")) for stage in per_stage
+        }
+        special_rules_text = {
+            stage: stage_special_rules_text(stage) for stage in per_stage
+        }
+    except Exception as exc:  # keep bundle generation usable without assets
+        print(f"[qoder-evolve] context facts unavailable: {exc}", file=sys.stderr)
+        GAME_RULES_V2 = ""
+        deck_facts = {}
+        special_rules_text = {}
+
     stage_objectives: dict[str, list[dict[str, Any]]] = {}
     stages_path = REPO / "configs/npc/npc_stages_mond_liyue.json"
     if stages_path.exists():
@@ -236,6 +262,9 @@ def build_bundle(
         },
         "expert_decks": expert_decks,
         "special_rules": special_rules,
+        "special_rules_text": special_rules_text,
+        "game_rules": GAME_RULES_V2,
+        "deck_facts": deck_facts,
         "cases": cases,
         "per_stage": per_stage,
     }

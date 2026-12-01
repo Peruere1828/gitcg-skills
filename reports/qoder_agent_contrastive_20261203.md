@@ -1,0 +1,158 @@
+# 两阶段 Qoder agent：上下文修复 + 对照式候选（chefmao，40 seeds）
+
+- 日期：2026-12-03
+- 关：`chefmao`
+- 训练数据：`data/qoder/evolution/agent_chefmao_train.jsonl`（从 `r2_train.jsonl` 过滤出的
+  seeds 16–20，5 局；**没有重新跑训练 rollout**）
+- 基线库：`data/qoder/evolution/base_v6`（v6）
+- 候选库：`data/qoder/evolution/agent_chefmao_v7`（v7，只替换 `skill_chefmao`）
+- 模型：Qoder `DeepSeek-Flash`，`provider=qoder_sdk`，agent `effort=high`，
+  对局 `effort=none`
+- 产物：`data/qoder/proposals/agent_chefmao_v1/`（diagnosis / proposal / transcripts）；
+  `data/qoder/evolution/gate_agent/agent_chefmao_40/`（package gate）
+- 报告中的数字来自 `package.json` 和 `rows/*.jsonl`；真实 `data/skills/dyn_v4` 未动。
+
+## 1. 两阶段之前各自能看到什么
+
+| 上下文 | phase 1（diagnosis）修复前 | phase 2（写技能）修复前 | 修复后 |
+|---|---|---|---|
+| `GAME_RULES_V2`（4031 字符） | 否 | 否 | **两阶段都注入** |
+| `stage_decks`（deck slug + notes） | 是 | 否 | 两阶段 |
+| `deck_facts`（角色/元素/卡牌计数） | 否 | 否 | **两阶段** |
+| `special_rules_text`（人类可读规则） | 否（只有 JSON） | 否 | **两阶段** |
+| stage objectives | 是 | 是 | 两阶段 |
+| per-stage 统计（n / 3★ / failures） | 是 | 否 | **两阶段** |
+| case index | 是 | 否 | **两阶段** |
+| library index（id/layer/stages） | 否 | 是 | 两阶段 |
+| library 正文（skill_name/description） | 否 | 否 | **两阶段** |
+
+修复前 phase 2 只拿到 `rowsPath`、`libraryPath`、`libraryIndex`（只有 id/layer/stages）、
+`stageObjectives`、`diagnosis`；它看不到牌组、关卡特殊规则、游戏规则，也看不到要被替换的
+技能原文。phase 1 也只看到 `stage_decks` 的 slug/notes，没有实际的牌组 facts 和游戏规则。
+
+修复后两阶段都从同一个 bundle 读取 `game_rules`、`deck_facts`、`special_rules_text`、
+`stage_decks`、`stage_objectives`、`per_stage`、`cases`，以及带 `skill_name`/`description`
+的库索引。dry-run prompt 已核对：`【游戏准备】`、`菲谢尔(雷)`、`卯师傅`、`skill_chefmao`
+在 explore 和 propose 两侧都出现。
+
+改动文件：
+
+- `scripts/qoder_evolve.py`：bundle 增加 `game_rules` / `deck_facts` / `special_rules_text`；
+- `tools/qoder/evolve.mjs`：两阶段共用 `sharedContext`；库索引带正文；
+- `tools/qoder/prompts.mjs`：两阶段注入同一套上下文；phase 1 要求写 `winning_line`，
+  phase 2 要求 3★ + 失败双证据、每关 ≤2 条、禁止把训练统计写进 description；
+- `tools/qoder/schema.mjs`：诊断增加 `winning_line`；proposal 校验每关 ≤2 条，
+  且每条候选至少引用 1 个 3★ 和 1 个失败局；
+- `scripts/apply_qoder_proposal.py`：把 proposal 通过 `skillloop/proposal.py` 应用到库副本，
+  不触碰真实库。
+
+## 2. Agent 实际跑出来的轨迹
+
+命令（没有重新跑训练；rows 是已有 5 局）：
+
+```sh
+python -m scripts.qoder_evolve \
+  --rows data/qoder/evolution/agent_chefmao_train.jsonl \
+  --library data/qoder/evolution/base_v6 --stages chefmao \
+  --tag agent_chefmao_v1 --out data/qoder/proposals/agent_chefmao_v1 \
+  --effort high --max-turns 14
+```
+
+- explore：96.28 s / 6.4117 credits；propose：59.71 s / 4.4577 credits；validation ok。
+- 工具序列：`list_games` → `read_row`(seed 19) → `read_row`(seed 20) →
+  `read_trace`(seed 19, 62 行) → `read_trace`(seed 20, 59 行) → `write_diagnosis`。
+- 没有 `board_at_step`（5 局都没有 `decision_views`，`views_available=false`）；
+  两次 `gitcg_run` 都因参数不符合工具守卫被拒绝，`experiments: []`，
+  **没有产生任何新 rollout**。
+- 诊断选的是 **0★ seed 19 + 3★ seed 20**，不是旧的失败种子 16–18；`winning_line`：
+
+  > seed 20，step 11：第一次「潋波绽破」把刻晴打到 5 血后，花 1 火骰打「莲花酥」，
+  > 同轮第二次「潋波绽破」伤害归零；对比 seed 19 在类似时点把骰子花在「强能之雷」
+  > 和 3 骰 2 伤的「云来剑法」上，第二发未被减免（5→2），R2 刻晴被「突刺」击倒。
+
+- 候选只有 1 条，223 字符，`skill_id=skill_chefmao`、`replaces=skill_chefmao`（同关同层），
+  证据同时包含 seed 20（3★）和 seed 19（失败）：
+
+  > 每轮行动前先确认敌方是否还有未使用的3点以上伤害技能（藏镜仕女「潋波绽破」蒸发、
+  > 火债「突刺」等）；若我方出战角色生命≤5且手上有「莲花酥」或「蒙德土豆饼」，
+  > 先用1骰减伤/回血再输出，此窗口内不花3骰打「云来剑法」「祈颂射艺」这类2点物理。
+  > 宣布结束前同样自查：出战角色在斩杀线且敌方技能未交时，宁可付1-2骰换人或
+  > 「换班时间」回血，也别打「运筹帷幄」空过。出战角色≥6血或该伤害已交出时，
+  > 3骰「抵天雷罚」「雷楔」雷线照常优先，保住超载与雷附魔节奏。
+
+这条规则和 legacy 的 322/369 字符「保命 > 过牌 > 充能 > 技能」相反：它只在
+「≤5 血 + 敌方仍有 3+ 伤害技能未交」时防守，≥6 血或伤害已交出时保留雷线。
+
+## 3. 40-seed 检查
+
+```sh
+SEEDS=$(seq -s, 41 80)
+python -m scripts.package_gate \
+  --base-lib data/qoder/evolution/base_v6 \
+  --candidate-lib data/qoder/evolution/agent_chefmao_v7 \
+  --stage chefmao --seeds "$SEEDS" \
+  --loadout data/qoder/evolution/loadouts_agent --workers 8 --no-trace \
+  --out data/qoder/evolution/gate_agent --tag agent_chefmao_40
+```
+
+| 臂 | 3★ | 比率 | win | win_within | defeated< | 平均回合 |
+|---|---:|---:|---:|---:|---:|---:|
+| base v6 | 3/40 | 0.075 | 28 | 28 | 3 | 4.45 |
+| agent v7 | 5/40 | 0.125 | 28 | 28 | 5 | 4.65 |
+
+- Δ = +0.050；d10=2（base 赢）、d01=4（候选赢）；单侧 p=0.3438，双侧 p=0.6875；
+  **不采纳**。95% CI（配对近似）≈ [−6.9pp, +16.9pp]。
+- 关键机制：**wins 28→28 不变，defeated< 从 3→5**；没有 legacy 那种「用胜利换少死」
+  （legacy 100 seeds：win 78→73、deaths 13→14、3★ 13→14）。
+- 3 行有 1 次 `llm_errors`（base seed 47，candidate seed 76/79），无整局 `error`；
+  40 对 seed 全部配对。
+
+40 seeds 的功效只够看大效应；+5pp（净 +2 局）不显著。方向与预期机制一致，
+但不能据此采纳；若继续，下一步应是 100 seeds（41–140）的预注册确认。
+
+## 4. 与 legacy 候选的对比
+
+| | legacy `cand_v12_r2` | agent `agent_chefmao_v7` |
+|---|---|---|
+| 来源 | `scripts/extract_skills.py`，5 局 profile | 两阶段 Qoder agent，5 局 trace |
+| 看 3★ 对照 | 有回放，但候选只引用失败局 | 明确读 0★ + 3★，写 `winning_line` |
+| 文本 | 322/369 字符，被新校验拒绝 | 223 字符，替换 `skill_chefmao` |
+| 100/40 seeds | 100 seeds 13 vs 14（p=0.5） | 40 seeds 3 vs 5（p=0.3438） |
+| 机制 | win 78→73，deaths 13→14 | win 28→28，deaths 3→5 |
+
+新候选不是「显著更好」，但它是第一版**没有用胜利换少死**的候选；这支持
+「3★ + 失败对照」这个方向，而不是支持「候选已经有效」。
+
+注意：base 3/40 与 legacy 100-seed 的 13/100 不是同一批运行，Qoder 无 `temperature`，
+绝对率不可直接比较；这里看同一 40 对内的 wins/deaths 结构。
+
+## 5. 复现
+
+```sh
+# 1) 过滤已有训练 rows（不重新跑 rollout）
+python - <<'PY'
+import json
+rows=[json.loads(l) for l in open('data/qoder/evolution/r2_train.jsonl')]
+keep=[r for r in rows if r['stage']=='chefmao']
+with open('data/qoder/evolution/agent_chefmao_train.jsonl','w') as f:
+    for r in keep: f.write(json.dumps(r,ensure_ascii=False)+'\n')
+PY
+
+# 2) 两阶段 agent（见上）
+# 3) 应用到库副本
+python -m scripts.apply_qoder_proposal \
+  --proposal data/qoder/proposals/agent_chefmao_v1/proposal.json \
+  --base data/qoder/evolution/base_v6 \
+  --out data/qoder/evolution/agent_chefmao_v7 --tag agent_chefmao_v1
+
+# 4) 40-seed gate（见上；loadout root 需有 v6/ 和 v7/）
+```
+
+## 6. 限制
+
+- 5 局训练只有 1 个 3★；seed 19 的 R2「突刺」目标在 trace 中不易判定（agent 的
+  `open_questions` 已记录），完整 `decision_views` 需要 `--trace-views` 才能复核。
+- 40 seeds 的 p=0.3438；不能写成「有效」。
+- agent 的 `gitcg_run` 两次都被参数守卫拒绝，因此没有 scripted baseline；
+  这也意味着本次没有额外 rollout。
+- 真实库/ledger 未动：`data/skills/dyn_v4` 哈希 10/10 OK，`current=6`。

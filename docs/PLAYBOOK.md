@@ -31,6 +31,8 @@
 | Qoder 自进化 agent 用两阶段 + schema | explore 只读原始局/`board_at_step` 写 diagnosis，propose 只写候选；`write_proposal` 拒绝重复 id、>300 字符、跨关 replaces、无 trace/decision 子串的 quote；`--trace-views` 持久化逐决策视图（`reports/qoder_evolution_agent_v2_20261203.md`） |
 | 抽取候选走 `skillloop/proposal.py` | 重复 id 拒绝、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；结构化抽取与 Qoder 共用同一套语义规则 |
 | Qoder 包级检验不能只做单次 seed 配对 | 无 `temperature`，同 seed 重跑会翻转 ~25% 的 3★（chefmao 41–80：candidate 12/40→7/40，11 个 seed 翻转）；100 seeds 只对 ≥15pp 效应有 ~75% 功效。每臂重复 k 次取平均，或改用非配对检验（`reports/qoder_large_sample_20261203.md`） |
+| 两阶段 agent 喂同一套上下文 | phase 1 只看 stage slug/notes、phase 2 只看 diagnosis 会写出与牌组/规则脱节的技能；两阶段都注入 `GAME_RULES_V2` + `deck_facts` + `special_rules_text` + 库内技能正文，phase 2 还要 per-stage 统计/case 索引（`reports/qoder_agent_contrastive_20261203.md`） |
+| 候选必须做 3★ + 失败对照 | 只读失败局会写出「一律保命」的规则；agent 读 1 个 0★ + 1 个 3★，写 `winning_line`，候选只在「≤5 血 + 敌方仍有 3+ 伤害技能」时防守。chefmao 40 seeds 3/40→5/40（p=0.34，未采纳），但 wins 28/28、deaths 3→5，避开了 legacy 的「用胜利换少死」 |
 
 ## 3. 候选方法（未验证）
 

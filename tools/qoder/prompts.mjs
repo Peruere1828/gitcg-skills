@@ -14,6 +14,12 @@ const DIAGNOSIS_SCHEMA = `{
       "stage": "timmie",
       "diagnosis": "root cause, max 1500 chars",
       "quantitative": {"dice": "...", "hand": "...", "reactions": "...", "opponent": "..."},
+      "winning_line": {
+        "stage": "timmie", "seed": 11, "step": 29,
+        "quote": "4-240 chars copied verbatim from the 3★ game",
+        "observation": "10-300 chars: the action/HP/dice that worked",
+        "contrast": "10-500 chars: what the failure did at the analogous step and the condition that separates them"
+      },
       "evidence": [
         {"stage": "timmie", "seed": 12, "step": 10,
          "quote": "4-240 chars copied verbatim from read_trace or the chosen/legal label",
@@ -51,7 +57,21 @@ const PROPOSAL_SCHEMA = `{
   "next_actions": ["..."]
 }`;
 
-export function explorePrompt({ bundlePath, rowsPath, viewsAvailable, cases, perStage = {}, stageObjectives = {}, stageDecks = {}, specialRules = {}, task = "" }) {
+export function explorePrompt({
+  bundlePath,
+  rowsPath,
+  viewsAvailable,
+  cases,
+  perStage = {},
+  stageObjectives = {},
+  stageDecks = {},
+  specialRules = {},
+  gameRules = "",
+  deckFacts = {},
+  specialRulesText = {},
+  libraryIndex = [],
+  task = "",
+}) {
   const casePreview = JSON.stringify(cases.slice(0, 24), null, 2);
   const system = `You are the evidence explorer for a GITCG (Genius Invokation TCG) skill self-evolution round.
 Your ONLY job is to inspect real games and write a diagnosis. Do NOT write skill candidates or a proposal; a second phase does that.
@@ -66,17 +86,19 @@ TOOLS
 
 TOOL BUDGET (hard)
 - <=2 list_games, <=2 read_row, <=2 read_trace, <=4 board_at_step, <=1 gitcg_run.
-- Do NOT read configs/source; the case index and stage context below are the rules/deck facts.
+- Do NOT read configs/source; the game rules, deck facts and stage context below are authoritative.
 - After the budget, write_diagnosis immediately. Do not scan every step.
 
-WORKFLOW
-1. list_games; pick 1-2 stages with the lowest three-star rate and at least one losing game.
-2. For each chosen stage, read one losing row and its trace. Call board_at_step at 2-4 decisive steps: one before the first knockout, one in the final third / before the second knockout, and one at a missed kill or exposed end-of-round.
-3. Optionally run ONE scripted experiment only if it distinguishes two explanations. Do not run LLM policies.
-4. write_diagnosis by turn 8, then answer with the same JSON.
+WORKFLOW (contrast first, not failure-only)
+1. list_games; for each chosen stage, identify one losing game and one 3★ game. Read both rows.
+2. Read the losing game's trace and the 3★ game's trace. For the losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
+3. Write a winning_line for each stage: the 3★ seed/step, the quoted action, what it did, and the condition that distinguishes it from the failure at the analogous step. If no 3★ game exists, say so in open_questions; do not invent one.
+4. Candidate directions must preserve the winning_line. Do not propose a blanket rule that would forbid the 3★ action; say which condition separates the winning trade from the losing one.
+5. Optionally run ONE scripted experiment only if it distinguishes two explanations. Do not run LLM policies.
+6. write_diagnosis by turn 9, then answer with the same JSON.
 
 EVIDENCE RULES
-- stage/seed/step must come from the tools. step is the 0-based index you passed to board_at_step.
+- stage/seed/step must come from the tools. step is the 0-based index you passed to board_at_step, or the 0-based offset used in read_trace when views are unavailable.
 - quote is 4-240 chars copied verbatim from read_trace output or board_at_step's chosen/legal label. The validator rejects a quote that is not a substring.
 - observation is 10-300 chars and concrete: explain the action/HP/dice fact. No invented cards/HP.
 - Do not put skill ids or full skill text in the diagnosis; candidate_directions are short hints for phase 2.
@@ -89,33 +111,55 @@ ${DIAGNOSIS_SCHEMA}`;
   const user = `Rows: ${rowsPath}
 Evidence bundle: ${bundlePath}
 views_available: ${viewsAvailable ? "true" : "false"}
+Game rules (authoritative; the same text the player sees):
+${gameRules}
+
 Stage summary (n / 3★ / failures):
 ${JSON.stringify(perStage, null, 2)}
 Stage objectives (type + text):
 ${JSON.stringify(stageObjectives, null, 2)}
-Stage context (decks/rules):
-${JSON.stringify({ stage_decks: stageDecks, special_rules: specialRules }, null, 2)}
+Stage context (deck slug/notes, actual deck facts, special rules):
+${JSON.stringify({ stage_decks: stageDecks, deck_facts: deckFacts, special_rules: specialRules, special_rules_text: specialRulesText }, null, 2)}
+Existing library index (id / layer / stages / skill_name / description):
+${JSON.stringify(libraryIndex, null, 2)}
 Case index (may be truncated):
 ${casePreview}
 
-Inspect the failing cases with the raw-data tools, then write the diagnosis.${task ? `\n\nADDITIONAL INSTRUCTION: ${task}` : ""}`;
+Inspect one losing and one 3★ case per stage with the raw-data tools, then write the diagnosis.${task ? `\n\nADDITIONAL INSTRUCTION: ${task}` : ""}`;
   return { system, user };
 }
 
-export function proposePrompt({ rowsPath, libraryPath, diagnosis, libraryIndex = [], stageObjectives = {} }) {
+export function proposePrompt({
+  rowsPath,
+  libraryPath,
+  diagnosis,
+  libraryIndex = [],
+  stageObjectives = {},
+  stageDecks = {},
+  specialRules = {},
+  gameRules = "",
+  deckFacts = {},
+  specialRulesText = {},
+  perStage = {},
+  cases = [],
+}) {
+  const casePreview = JSON.stringify(cases.slice(0, 24), null, 2);
   const system = `You are the skill writer for a GITCG skill self-evolution round.
-You receive a validated diagnosis from phase 1. Do NOT explore, do not run experiments, and do not re-read raw rows. Write at most 3 stage_specific candidates.
+You receive a validated diagnosis from phase 1. Do NOT explore, do not run experiments, and do not re-read raw rows. You have the same fixed game rules, deck facts, special rules, stage stats, case index, and existing skills as phase 1; use them.
 
 MACHINE VALIDATION (write_proposal enforces it; a violation returns the exact issue list)
 - skill_id: unique, 3-64 chars of [a-z0-9_], not an existing library id unless replaces equals it.
 - layer: exactly "stage_specific".
 - skill_name: 4-80 chars.
-- description: 20-300 chars, trigger -> concrete action/priority; no generic "pay attention".
+- description: 20-300 chars, 1-3 sentences, trigger -> concrete action/priority; no generic "pay attention".
 - conditions.stages: exactly [candidate.stage].
 - conditions.objective_types: only objectives that exist for that stage; enemies only real ids; round_max optional.
-- replaces: null, or an existing stage_specific skill of the same stage.
-- evidence: 1-3 refs copied from the diagnosis; stage/seed/step must exist; step must be inside stored views when views exist; quote must be a literal substring of the trace or chosen/legal label.
-- Every candidate must cite at least one evidence ref. A candidate without evidence is rejected.
+- replaces: null, or an existing stage_specific skill of the same stage. Prefer replacing an existing skill whose text you are correcting; a new id is only injected if the loadout includes it.
+- At most 2 candidates per stage (the total is at most 3 only when stages differ).
+- Every candidate must cite at least one 3★ evidence ref and one non-3★ (failure) evidence ref. The description must name the condition that distinguishes them; a candidate that only cites the failure is rejected.
+- Evidence refs are copied from the diagnosis; stage/seed/step must exist; step must be inside stored views when views exist; quote must be a literal substring of the trace or chosen/legal label.
+- Do not contradict diagnosis.winning_line. State how the rule preserves the winning line while fixing the failure.
+- Do NOT put training statistics ("5局", "73%", "81张") or single-game replay narration in description; those belong in the diagnosis.
 - Write skill_name and description in Chinese (the game prompt and library are Chinese). Keep skill_id ASCII snake_case.
 - If write_proposal returns issues, fix the JSON and retry (at most 2 retries).
 
@@ -124,10 +168,19 @@ ${PROPOSAL_SCHEMA}`;
 
   const user = `Rows: ${rowsPath}
 Library: ${libraryPath}
-Existing library index (id / layer / stages):
-${JSON.stringify(libraryIndex, null, 2)}
+Game rules (authoritative; the same text the player sees):
+${gameRules}
+
+Stage summary (n / 3★ / failures):
+${JSON.stringify(perStage, null, 2)}
+Stage context (deck slug/notes, actual deck facts, special rules):
+${JSON.stringify({ stage_decks: stageDecks, deck_facts: deckFacts, special_rules: specialRules, special_rules_text: specialRulesText }, null, 2)}
 Stage objectives (type + text; objective_types must use the type keys):
 ${JSON.stringify(stageObjectives, null, 2)}
+Existing library index (id / layer / stages / skill_name / description):
+${JSON.stringify(libraryIndex, null, 2)}
+Case index (for contrast; do not re-read raw rows):
+${casePreview}
 Diagnosis:
 ${JSON.stringify(diagnosis, null, 2)}
 

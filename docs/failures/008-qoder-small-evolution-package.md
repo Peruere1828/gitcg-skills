@@ -94,6 +94,16 @@ base 7/40（旧 7/40），candidate **7/40（旧 12/40）**；candidate 有 11/4
 
 详细数字与复现命令见 [`../reports/qoder_large_sample_20261203.md`](../reports/qoder_large_sample_20261203.md)。
 
+## 2026-12-03 后续：对比式 agent 候选
+
+两阶段 prompt 修复（两阶段都看到 `GAME_RULES_V2` / `deck_facts` / `special_rules_text` /
+库内技能正文）后，Qoder agent 在 chefmao seeds 16–20（不重跑 rollout）上读
+0★ seed 19 + 3★ seed 20，写 1 条 223 字符候选替换 `skill_chefmao`。
+40 seeds 41–80：base 3/40 vs candidate 5/40，Δ+5pp，d10=2/d01=4，p=0.3438，
+**未采纳**；wins 28/28、deaths< 3→5（legacy 100 seeds 是 win 78→73、deaths 13→14）。
+方向符合「保 3★ 线、只修失败窗口」，但 40 seeds 功效不足。
+见 [`../reports/qoder_agent_contrastive_20261203.md`](../reports/qoder_agent_contrastive_20261203.md)。
+
 ## 重开条件
 
 1. 训练块 ≥20 seeds/关，评测包 ≥100 seeds（两臂 200 局），预注册并做 Holm；

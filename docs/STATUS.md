@@ -150,6 +150,8 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | 自进化分析 | `scripts/qoder_evolve.py` + `tools/qoder/evolve.mjs`：16 turns / 232 s / 11.99 credits；强制实验 `gitcg_run` 真实 `npc.eval` exit 0（2.75 s） |
 | 小规模自进化 | 2 关（blanche/chefmao）× 5 seeds × 2 轮：R1 blanche +0.05（p=0.5）、chefmao −0.30（p=0.996，方向为负）；R2 blanche +0.05、chefmao +0.20→40 seeds +0.125（p=0.113）；**100 seeds 确认 13/100 vs 14/100（Δ+1pp，p=0.5，拒绝）**，同 40 seeds 重跑 candidate 12/40→7/40（11 个 seed 翻转）→ 旧信号为噪声；**0 采纳**；真实库/ledger 未变（见 [`failures/008`](./failures/008-qoder-small-evolution-package.md)） |
 | Prompt v2 | 两阶段：explore（raw tools + diagnosis）→ propose（只写候选）；`write_diagnosis`/`write_proposal` 由 zod+语义校验拦截重复 id、>300 字符、跨关 replaces、无证据 quote。v2 smoke：explore 54.4 s/3.00 credits，propose 37.8 s/2.43 credits，validation ok（旧单阶段 232 s/12.0） |
+| Prompt 上下文 | 两阶段都注入 `GAME_RULES_V2`（4031 字符）、`deck_facts`（角色/元素/卡牌计数）、`special_rules_text`、关卡特化、per-stage 统计/case 索引、库内技能正文；phase 2 不再只拿 diagnosis。dry-run 两阶段均含 `【游戏准备】`/`菲谢尔(雷)`/`卯师傅`/`skill_chefmao` |
+| 对比式候选 | agent 在 chefmao seeds 16–20 读 0★ seed 19 + 3★ seed 20，写 `winning_line`；1 条 223 字符候选替换 `skill_chefmao`。40 seeds（41–80）base 3/40 vs 5/40，Δ+5pp，d10=2/d01=4，p=0.3438，未采纳；wins 28/28、deaths< 3→5（legacy 是 78→73、13→14） |
 | 抽取校验 | `skillloop/proposal.py` 与 Qoder 同规则：重复 `skill_id` 拒绝（不再 `_2`）、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；真实 Qoder timmie 抽取 2 candidates / 0 rejected / 0 errors / 4.09 credits（name 24/30，desc 198/146，replaces 同关） |
 | 原始数据工具 | `list_games`/`read_row`/`read_trace`/`board_at_step` + `scripts/qoder_inspect.py`；`skillloop.run --trace-views` 持久化 `decision_views`/`decision_meta`，旧行明确降级到 trace |
 | 基线对照 | Qoder `llm_empty` 5/20、`static` 7/20（4 关 × seeds 11–15；0 errors；115/108 s；52.7/39.7 credits）；配对 Δ=+0.10，p=0.363，不显著 |
@@ -158,7 +160,8 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | 密钥 | PAT 在 `.secrets/qoder_pat`（0600，gitignored），从 `/home/ubuntuaaa/projects/tmp/key.txt` 复制；npm 包只在 `tools/qoder/`，不进 global |
 
 完整证据与复现命令见 [`../reports/qoder_integration_20261203.md`](../reports/qoder_integration_20261203.md)；
-100-seed 扩样与同种子重跑见 [`../reports/qoder_large_sample_20261203.md`](../reports/qoder_large_sample_20261203.md)。
+100-seed 扩样与同种子重跑见 [`../reports/qoder_large_sample_20261203.md`](../reports/qoder_large_sample_20261203.md)；
+两阶段上下文修复与 40-seed 对比式候选见 [`../reports/qoder_agent_contrastive_20261203.md`](../reports/qoder_agent_contrastive_20261203.md)。
 
 ## 5. 运行命令（当前有效）
 
