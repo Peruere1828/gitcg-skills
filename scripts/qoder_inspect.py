@@ -124,16 +124,20 @@ def _player(names: dict[int, str], player: dict[str, Any], seat: str) -> dict[st
                 ],
             }
         )
+    is_opponent = seat != "P0"
+    dice = player.get("dice") or ()
+    hand = [
+        _name(names, item.get("definition_id"))
+        for item in (player.get("hand_cards") or ())
+        if isinstance(item, dict)
+    ]
     return {
         "seat": seat,
         "active_character_id": player.get("active_character_id"),
         "declared_end": bool(player.get("declared_end")),
-        "dice": _dice(player.get("dice")),
-        "hand": [
-            _name(names, item.get("definition_id"))
-            for item in (player.get("hand_cards") or ())
-            if isinstance(item, dict)
-        ],
+        # The recorded player_view is masked: opponent dice/hand are hidden.
+        "dice": "masked" if is_opponent else _dice(dice),
+        "hand": "masked" if is_opponent else hand,
         "pile_count": len(player.get("pile_cards") or ()),
         "characters": characters,
         "supports": [
@@ -191,6 +195,8 @@ def _board(row: dict[str, Any], step: int, names: dict[int, str]) -> dict[str, A
         "round": view.get("round_number"),
         "current_turn": view.get("current_turn"),
         "winner": view.get("winner"),
+        "note": "stored player_view is masked: P1 dice/hand are hidden; "
+                "use read_trace or the LLM prompt log for public opponent dice when available",
         "players": [
             _player(names, player, f"P{index}")
             for index, player in enumerate(players)

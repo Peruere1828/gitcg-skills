@@ -60,7 +60,7 @@ raw-data/`gitcg_run`，避免重新探索。
 | `list_games` | `rows_path, stage?, seed?, limit?` | 紧凑 cases：stage/seed/3★/stars/failed/llm_calls/trace_lines/views |
 | `read_row` | `rows_path, stage, seed` | 元数据/目标；不含 trace/views |
 | `read_trace` | `rows_path, stage, seed, offset?, limit?` | `compact_trace` 原始行，分页 |
-| `board_at_step` | `rows_path, stage, seed, step` | `decision_views[step]` 的紧凑场面 + chosen/legal；旧行返回 `available:false` |
+| `board_at_step` | `rows_path, stage, seed, step` | `decision_views[step]` 的紧凑场面 + chosen/legal；存储的是 masked player_view（对方骰子/手牌隐藏）；旧行返回 `available:false` |
 | `gitcg_run` | `args, timeout_s?` | scripted/expert `npc.eval`（≤2 关、≤4 seeds、≤8 workers；`--raw` 限 `data/qoder/workspace/`） |
 | `write_diagnosis` | `diagnosis` | 校验后写 `diagnosis.json` |
 | `write_proposal` | `proposal` | 校验后写 `proposal.json`；失败返回 issue list |

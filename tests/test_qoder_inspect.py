@@ -103,6 +103,9 @@ def test_board_at_step_renders_names_and_actions(tmp_path, monkeypatch):
     assert board["players"][0]["hand"] == ["莲花酥"]
     assert board["players"][0]["dice"] == ["万", "雷", "雷"]
     assert board["players"][0]["characters"][0]["hp"] == 7
+    assert board["players"][1]["dice"] == "masked"
+    assert board["players"][1]["hand"] == "masked"
+    assert "masked" in board["note"]
 
 
 def test_board_without_views_is_explicit(tmp_path, monkeypatch):

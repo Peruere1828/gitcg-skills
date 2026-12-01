@@ -84,8 +84,9 @@ v2 只给索引，不再内嵌 12 KB trace：
 | `write_proposal` | 校验后写 `proposal.json` |
 
 `board_at_step` 依赖 `skillloop.run --trace-views` 写入的 `decision_views` / `decision_meta`；
-旧行没有时明确返回 `available:false`，不伪造局面。`scripts/qoder_inspect.py` 是同一数据源的
-人类 CLI。
+存储的是 masked player_view（对方骰子/手牌隐藏，P1 字段返回 `"masked"`）；需要公开对方骰子时
+用 trace/prompt log。旧行没有时明确返回 `available:false`，不伪造局面。
+`scripts/qoder_inspect.py` 是同一数据源的人类 CLI。
 
 ### 3.2 Phase 1 explore：system（原文）
 
