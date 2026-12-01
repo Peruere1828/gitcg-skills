@@ -377,6 +377,9 @@ class LLMClient:
             _trace_call({
                 "ts": time.time(),
                 "model": payload["model"],
+                "provider": self.config.provider,
+                "supports_temperature": self.config.supports_temperature,
+                "temperature": payload.get("temperature"),
                 "reasoning_effort": payload.get("reasoning_effort"),
                 "max_tokens": payload["max_tokens"],
                 "messages": payload["messages"],
@@ -395,6 +398,9 @@ class LLMClient:
         _trace_call({
             "ts": time.time(),
             "model": payload["model"],
+            "provider": self.config.provider,
+            "supports_temperature": self.config.supports_temperature,
+            "temperature": payload.get("temperature"),
             "reasoning_effort": payload.get("reasoning_effort"),
             "max_tokens": payload["max_tokens"],
             "messages": payload["messages"],

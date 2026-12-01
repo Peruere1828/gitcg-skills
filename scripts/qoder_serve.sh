@@ -46,6 +46,7 @@ start_sdk() {
     --port "$PORT" \
     --concurrency "${QODER_BRIDGE_CONCURRENCY:-8}" \
     --effort "${QODER_BRIDGE_EFFORT:-none}" \
+    --timeout "${QODER_BRIDGE_TIMEOUT_MS:-600000}" \
     > "$LOG_DIR/bridge.log" 2>&1 < /dev/null &
   echo $! > "$PID_DIR/bridge.pid"
   wait_health "$PORT" sdk

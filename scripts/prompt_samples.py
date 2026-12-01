@@ -121,10 +121,21 @@ def replies_with_choice(records: Sequence[dict[str, Any]]) -> tuple[int, dict[st
 
 
 def _settings(record: dict[str, Any]) -> str:
+    provider = str(record.get("provider") or "openai_compatible")
+    supports = record.get("supports_temperature")
+    if supports is False:
+        temperature = "temperature 未发送（provider 不支持）"
+    else:
+        temperature = (
+            f"temperature {record.get('temperature', 0.0)}"
+            "（`.env` 未设 `GITCG_LLM_TEMPERATURE`，client 默认 0.0）"
+        )
+    max_tokens = record.get("max_tokens")
+    max_note = "（Qoder CLI 不强制执行）" if provider.startswith("qoder") else ""
     return (
-        f"model `{record.get('model')}` · temperature 0.0（`.env` 未设 "
-        f"`GITCG_LLM_TEMPERATURE`，client 默认 0.0）"
-        f" · max_tokens {record.get('max_tokens')}"
+        f"model `{record.get('model')}` · provider `{provider}`"
+        f" · {temperature}"
+        f" · max_tokens {max_tokens}{max_note}"
         f" · reasoning_effort `{record.get('reasoning_effort')}`"
     )
 
