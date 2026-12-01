@@ -27,6 +27,8 @@
 | 抽取候选不得改写全局 strategy（单关归纳 → stage_specific） | 全局策略手工维护且无 `conditions.stages` pin；单关建议一旦覆盖会注入所有关卡（见 `docs/failures/extract-overwrote-global-strategy.md`） |
 | 库版本升级必须过 `scripts/skill_gate.py`（配对 A/B，`CI_low>0`，网格完整） | 未过门禁的版本会被 CI 的 `--verify` 拒绝；v7 即在此被拒并回滚到 v6（见 `docs/failures/dynamic-round2-regression.md`） |
 | LLM 组 `cost=$0` / 两臂逐局结果完全相同 ⇒ 先查端点，不当结论 | key 过期会静默回落 expert，门禁现判 `invalid`（见 `docs/failures/gate-zero-cost-run.md`） |
+| Qoder 对局用 SDK daemon、`effort=none`、并发 8；抽取/分析用 `high` | Qoder 默认 effort 极慢；`none` 实测 8 并发 2.76 s/批、0 错误；只返回 credits，行/meta 记 `provider`/`credits`/`temperature_control=false`（`reports/qoder_integration_20261203.md`） |
+| Qoder 自进化 agent 只给 workspace-only MCP 工具 | 内置 Bash/Read/Write 全关；`gitcg_run` 只允许脚本化 `npc.eval`（≤2 关、≤4 seeds、≤2 workers），`write_proposal` 只写 `data/qoder/proposals/`；提案不直接入库，仍由 gate 决定 |
 
 ## 3. 候选方法（未验证）
 
@@ -38,6 +40,7 @@
 | 技能表示 | 自然语言 / 结构化 JSON / 两者 | 检索命中率、引用率 |
 | 分层技能（策略/关卡特化） | 特化层优先匹配 | 留出关卡上的迁移 |
 | 激活日志裁撤 | 零激活 200 次或消融为负 → retired | 库精度、三星率 |
+| Qoder agentic 分析 | 证据包 + 工作区工具 + 一次脚本化实验，产出候选提案 | 与人工/纯统计抽取的候选质量对比；必须过配对 gate |
 
 ## 4. 不要做的（来自上游负结果，见 `docs/failures/`）
 

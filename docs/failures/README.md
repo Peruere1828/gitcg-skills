@@ -12,6 +12,7 @@
 | 005 | [dynamic 第二轮改写把收益改没](./dynamic-round2-regression.md) | v6 样本外 72.5%（对 static 22/4，p=0.0005）；第二轮 12 条改写 + 2 条新增后 v7 掉回 63.75%（对 v6 5/12）；2026-11-29 门禁判拒绝并回滚到 v6 | open（2026-11-29 门禁拒绝，待逐技能门禁） | 逐条门禁下改写与「保留旧文本」配对 CI 下界 > 0 |
 | 006 | [端点过期让 A/B 静默退化成脚本对局](./gate-zero-cost-run.md) | key 过期（401 `api_key_expired`）时每次决策回落 expert：两臂注入文本不同但 32 局结果逐局相同、`cost=$0`；门禁现判为 `invalid` 而非拒绝 | invalid（2026-11-29 已修复，待换 key 重跑） | 换有效 key 后两臂 token>0、`llm_errors=0`，`--workers 2` 重跑通过 |
 | 007 | [20 seeds 的定向候选会严重高估效应](./small-sample-targeted-candidate.md) | 同一 v12 候选在 20 seeds 上两次 +0.30（p=0.035/0.016），100 seeds 上只有 +0.06（p=0.14）；四段 20-seed Δ 为 0/+1/−3/+6 | invalid（2026-12-01 实测，已改 100-seed 包级检验） | 包级结论 ≥100 seeds 且预注册、Holm 校正 |
+| 008 | [Qoder 小规模自进化包：一轮有害、一轮未确认](./008-qoder-small-evolution-package.md) | R1 chefmao −0.30（p=0.996，有害）；R2 chefmao 20 seeds +0.20（p=0.109），40 seeds +0.125（p=0.113）；真实库未动、`current=6` | open（2026-12-03 小规模实测） | 训练 ≥20 seeds/关、评测 ≥100 seeds/包，预注册 + Holm；先修抽取 prompt 的唯一 id/长度 |
 
 ## 沿用的上游教训（只作设计约束，不作为本项目结论）
 

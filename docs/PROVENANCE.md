@@ -41,6 +41,11 @@
 | `envs/match.py`、`skillloop/parked.py` | `run_match` / `_make_game` 新增 `player1_always_omni`（经 `game.set_attr(ATTR_PLAYER_ALWAYS_OMNI_1)`；`CreateParam.set_attr` 会拒绝 3011）；`skillloop/run.py`、`npc/eval.py`、`ParkedRunner` 的 PvE 路径开启 | 游戏内 NPC 每轮初始掷骰为 8 个万能骰；NPC policy 不重掷，避免引擎 `reroll` 用普通随机骰破坏该规则。2026-11-24 |
 | `envs/match.py` | `DecisionRecord` 增 `decider`（`llm`/`script`，来自 policy 的 `last_decider`）；`MatchEvent` 增 `definition_id/from_area/to_area/reason/decision_index`，`_collect_events` 收 `card_move`（HAND 进出，reason 映射 proto），事件上限 400 | 回放要标注真实决策归属、显示换牌/重掷/抽牌；此前机械行一律写「脚本策略」，把 LLM 的换牌/选人也标错。2026-11-25 |
 | `envs/match.py` | `PolicyPlayer._build` 把「上次决策以来的公开事件」投影进 `DecisionContext.metadata["recent_events"]`（对方 `card_move` 只给方向/张数，不给 definition id） | 决策 prompt 需要「对局历史」，且只能含 P0 可见信息；投影函数是唯一出口，避免把上帝视角写进 prompt。2026-11-25 |
+| `common/llm.py` | `LLMConfig.provider` / `supports_temperature`；`LLMUsage.credits`；`_record_usage` 解析 `usage.credits`/`total_credits`；`provider=qoder*` 时完全省略 `temperature` | Qoder 无 temperature、只返回 credits；旧 OpenAI 路径行为不变。2026-12-03 |
+| `skillloop/run.py`、`skillloop/parked.py` | 逐局行与 meta 增 `provider`、`credits`、`temperature_control`；`summarize` 汇总 credits | Qoder run 可审计、可与旧端点区分；parked 与同步 runner 行形状保持一致。2026-12-03 |
+| `skillloop/admission.py` | `_model_usage` 返回 `(tokens, credits, errors)`；`require_model_usage` 改为 tokens 或 credits 任一 >0 | Qoder 0 token 但 credits>0 的轮次不再被误判 invalid。2026-12-03 |
+| `tools/qoder/**`（新） | 项目本地 npm 包：SDK daemon 桥、官方 CLI 桥、workspace-only 自进化 agent、realpath/命令白名单沙箱 | 对局/抽取/分析接入 Qoder；npm 不进 global，PAT 不落日志。2026-12-03 |
+| `scripts/qoder_setup.sh`、`qoder_serve.sh`、`qoder_env.sh`、`qoder_evolve.py`（新） | 本地安装/启停/环境/证据包与 agent 编排 | 可复现的 Qoder 运行入口；不改变 gate 与库。2026-12-03 |
 
 ## 4. 本项目的创新点（代码中标注 `INNOVATION:`）
 

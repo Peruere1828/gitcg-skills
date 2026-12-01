@@ -147,6 +147,24 @@ PY=/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python
 
 > 没做标定的配置不得上全量。模型、`max_tokens`、`reasoning_effort`、并发任一变更都算**新配置**，需重新标定。
 
+### 6.1 Qoder（credits）口径
+
+Qoder 不返回 token 数，只返回 `credits`；`common/llm.py` 把它记进
+`LLMUsage.credits`，逐局行/meta 写 `provider`、`credits`、`temperature_control=false`。
+因此：
+
+- **用量证据**：`skillloop/admission.py` 的 `require_model_usage` 接受
+  `tokens > 0` **或** `credits > 0`；两者皆 0 仍判 `invalid`。
+- **成本门禁**：第 1 步的 `$/局` 改为记录 `credits/局`；`GITCG_LLM_BUDGET_USD`
+  对 Qoder 不生效（cost=0），额度由账号侧控制，报告写 `credits` 合计。
+- **不可配对**：Qoder 没有 `temperature`，模型显示名 `DeepSeek-Flash`，与
+  `deepseek-v4.1-flash` 不是同一服务栈；新 provider 的结果只能与同 provider
+  的同配置 run 配对。
+- **并发**：Qoder 桥允许 8 并发（用户 2026-12-03 决定）；引擎侧
+  `--workers 8`。旧端点的「LLM 并发 ≤2」规则不适用于 Qoder。
+- **effort**：对局 `none`，抽取/自进化 `high`；默认 effort 实测慢 10–30 倍，
+  不得用于对局。
+
 ## 7. 可选：局内记录板（scratchpad）
 
 `skillloop.run --scratchpad`（默认关）给 LLM 组加一块**每局独立**的工作记忆：模型可在
