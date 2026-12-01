@@ -102,6 +102,10 @@ base 7/40（旧 7/40），candidate **7/40（旧 12/40）**；candidate 有 11/4
 40 seeds 41–80：base 3/40 vs candidate 5/40，Δ+5pp，d10=2/d01=4，p=0.3438，
 **未采纳**；wins 28/28、deaths< 3→5（legacy 100 seeds 是 win 78→73、deaths 13→14）。
 方向符合「保 3★ 线、只修失败窗口」，但 40 seeds 功效不足。
+随后把可观测样本从 5 局扩到 10 局（`r1_train`+`r2_train`，seeds 11–20，3★ 3/10），
+explore 预算提到 4 read_row/4 read_trace/6 board；agent 读 11/13/19/15 四条 trace，
+产出 2 条 186/152 字符候选（替换 `skill_chefmao`/`skill_chefmao_2`），validation ok，
+**40-seed gate 尚未跑**；详细轨迹见同一报告 §6。
 见 [`../reports/qoder_agent_contrastive_20261203.md`](../reports/qoder_agent_contrastive_20261203.md)。
 
 ## 重开条件

@@ -148,7 +148,35 @@ python -m scripts.apply_qoder_proposal \
 # 4) 40-seed gate（见上；loadout root 需有 v6/ 和 v7/）
 ```
 
-## 6. 限制
+## 6. 后续：把可观测样本从 5 局增到 10 局
+
+没有新 rollout，只把已有的 Qoder chefmao rows 合并：
+
+- `r1_train.jsonl`（seeds 11–15）+ `r2_train.jsonl`（seeds 16–20）→
+  `data/qoder/evolution/agent_chefmao_train10.jsonl`：10 局、3★ 3/10、全部有 `trace`。
+- explore 预算从 `2 read_row / 2 read_trace / 4 board_at_step` 提到
+  `4 / 4 / 6`；工作流改为最多 2 个失败 + 2 个 3★（4 条 trace），`--max-turns 16`。
+- 实测：explore 154.03 s / 5.3519 credits；propose 95.08 s / 3.1035；validation ok。
+- 轨迹：`list_games` → `read_row` 11/13 → `read_trace` **11/13/19/15**
+  （2 个失败 + 2 个 3★）→ `write_diagnosis`。诊断明确对比 3★ 13/15 与失败 11/19：
+  seed 15 在第一次潋波后打莲花酥，seed 13 用土豆饼/云来剑法；
+  seed 11/19 把 6 骰全砸进星斗归位+雷楔，以 2 血进 R2 被突刺击倒。
+- 候选 2 条，均替换同关同层：
+  - `skill_chefmao`（186 字符）：藏镜仕女前台时先保命，≤5 血有莲花酥/土豆饼先花 1 骰，
+    不要把 6 骰全砸进雷楔；刻晴能量=3 时 R2 第一行动打天街巡游。
+  - `skill_chefmao_2`（152 字符）：优先击杀藏镜仕女；同一轮同一目标只打一次雷技能，
+    避免超载把火债弹回后台分摊伤害。
+
+这一版是「10 局采样」的候选，**40-seed gate 尚未跑**；上一版 5 局候选的
+3/40 vs 5/40（p=0.3438）不能直接套到这一版。
+
+更大的现成样本：`data/pilot/c_chef_base.jsonl` 有 100 局 chefmao（seeds 131–230，
+3★ 16/100，带 trace；`data/pilot/c_chef_pkg.jsonl` 20/100）。它们没有
+`provider`/`credits`，是旧 `deepseek-v4.1-flash` 口径，不是 Qoder；可以用来看机制/结局，
+但诊断会混入旧策略。要更多**同策略 Qoder** 样本，只能新跑一次带 `--trace` 的评估
+（例如 seeds 21–40 的 20 局），这不是训练 rollout。
+
+## 7. 限制
 
 - 5 局训练只有 1 个 3★；seed 19 的 R2「突刺」目标在 trace 中不易判定（agent 的
   `open_questions` 已记录），完整 `decision_views` 需要 `--trace-views` 才能复核。

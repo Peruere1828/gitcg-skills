@@ -152,6 +152,7 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | Prompt v2 | 两阶段：explore（raw tools + diagnosis）→ propose（只写候选）；`write_diagnosis`/`write_proposal` 由 zod+语义校验拦截重复 id、>300 字符、跨关 replaces、无证据 quote。v2 smoke：explore 54.4 s/3.00 credits，propose 37.8 s/2.43 credits，validation ok（旧单阶段 232 s/12.0） |
 | Prompt 上下文 | 两阶段都注入 `GAME_RULES_V2`（4031 字符）、`deck_facts`（角色/元素/卡牌计数）、`special_rules_text`、关卡特化、per-stage 统计/case 索引、库内技能正文；phase 2 不再只拿 diagnosis。dry-run 两阶段均含 `【游戏准备】`/`菲谢尔(雷)`/`卯师傅`/`skill_chefmao` |
 | 对比式候选 | agent 在 chefmao seeds 16–20 读 0★ seed 19 + 3★ seed 20，写 `winning_line`；1 条 223 字符候选替换 `skill_chefmao`。40 seeds（41–80）base 3/40 vs 5/40，Δ+5pp，d10=2/d01=4，p=0.3438，未采纳；wins 28/28、deaths< 3→5（legacy 是 78→73、13→14） |
+| 10 局采样 | 合并 `r1_train`+`r2_train` 的 chefmao（seeds 11–20，10 局，3★ 3/10）；explore 预算提到 4 read_row/4 read_trace/6 board，agent 读 11/13/19/15 四条 trace，写 2 条 186/152 字符候选（替换 `skill_chefmao`/`skill_chefmao_2`），validation ok；40-seed gate 未跑 |
 | 抽取校验 | `skillloop/proposal.py` 与 Qoder 同规则：重复 `skill_id` 拒绝（不再 `_2`）、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；真实 Qoder timmie 抽取 2 candidates / 0 rejected / 0 errors / 4.09 credits（name 24/30，desc 198/146，replaces 同关） |
 | 原始数据工具 | `list_games`/`read_row`/`read_trace`/`board_at_step` + `scripts/qoder_inspect.py`；`skillloop.run --trace-views` 持久化 `decision_views`/`decision_meta`，旧行明确降级到 trace |
 | 基线对照 | Qoder `llm_empty` 5/20、`static` 7/20（4 关 × seeds 11–15；0 errors；115/108 s；52.7/39.7 credits）；配对 Δ=+0.10，p=0.363，不显著 |

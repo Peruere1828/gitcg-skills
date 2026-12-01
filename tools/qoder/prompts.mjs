@@ -85,17 +85,17 @@ TOOLS
 - write_diagnosis: validate and write the diagnosis JSON.
 
 TOOL BUDGET (hard)
-- <=2 list_games, <=2 read_row, <=2 read_trace, <=4 board_at_step, <=1 gitcg_run.
+- <=2 list_games, <=4 read_row, <=4 read_trace, <=6 board_at_step, <=1 gitcg_run.
 - Do NOT read configs/source; the game rules, deck facts and stage context below are authoritative.
 - After the budget, write_diagnosis immediately. Do not scan every step.
 
 WORKFLOW (contrast first, not failure-only)
-1. list_games; for each chosen stage, identify one losing game and one 3★ game. Read both rows.
-2. Read the losing game's trace and the 3★ game's trace. For the losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
+1. list_games; for each chosen stage, identify up to 2 losing games and up to 2 3★ games. Read the selected rows.
+2. Read the traces of the selected games (up to 4 traces: 2 losses + 2 wins). For each losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
 3. Write a winning_line for each stage: the 3★ seed/step, the quoted action, what it did, and the condition that distinguishes it from the failure at the analogous step. If no 3★ game exists, say so in open_questions; do not invent one.
 4. Candidate directions must preserve the winning_line. Do not propose a blanket rule that would forbid the 3★ action; say which condition separates the winning trade from the losing one.
 5. Optionally run ONE scripted experiment only if it distinguishes two explanations. Do not run LLM policies.
-6. write_diagnosis by turn 9, then answer with the same JSON.
+6. write_diagnosis by turn 12, then answer with the same JSON.
 
 EVIDENCE RULES
 - stage/seed/step must come from the tools. step is the 0-based index you passed to board_at_step, or the 0-based offset used in read_trace when views are unavailable.
