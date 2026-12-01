@@ -48,7 +48,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 #: time, so ``--workers 2`` is exactly "at most two calls in flight". The project
 #: machine is shared with the upstream strength line; the cap is enforced here,
 #: not just asked for on the command line.
-WORKER_CAP = 2
+# Default matches the shared-machine budget for the old endpoint; Qoder's
+# localhost bridge has its own concurrency limit and sets GITCG_LLM_WORKER_CAP=8.
+WORKER_CAP = int(os.environ.get("GITCG_LLM_WORKER_CAP", "2"))
 
 LEDGER_NAME = "admission.json"
 

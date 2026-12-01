@@ -1,0 +1,21 @@
+{
+  "name": "gitcg-qoder-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Project-local Qoder Agent SDK bridge for GITCG decisions and self-evolution",
+  "scripts": {
+    "start": "node bridge.mjs",
+    "start-cli": "node cli-bridge.mjs",
+    "probe": "node probe-sdk.mjs",
+    "test:sandbox": "node test-sandbox.mjs"
+  },
+  "dependencies": {
+    "@qoder-ai/qoder-agent-sdk": "1.0.61",
+    "zod": "4.6.7",
+    "@qodercn-ai/qoderclicn": "1.1.102"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
