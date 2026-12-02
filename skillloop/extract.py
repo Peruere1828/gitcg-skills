@@ -51,7 +51,7 @@ COACH_ROLE = (
     "并把它在库里的 skill_id 填进 replaces（目标必须是库内同层的技能，"
     "stage_specific 还要求同关；不满足时留空），"
     "不要另加一条与它矛盾的新技能；"
-    "skill_name 必须唯一、具体；description 不超过 300 字符（超过会被整条拒绝，"
+    "skill_name 必须唯一、具体；description 不超过 4096 估算 token（约 16000 字符；超过会被整条拒绝，"
     "不会自动截断或改名）；同关两条候选的 skill_id 也必须唯一，重复 id 会被拒绝，"
     "不会自动加 _2。"
     "conditions 只填能从本关匹配的 objective_types/enemies/round_max；"
@@ -71,7 +71,7 @@ COACH_ROLE = (
 )
 OUTPUT_SCHEMA = (
     "只输出 JSON 数组，不要输出 JSON 以外的内容；元素形如："
-    '{"skill_name": "...", "description": "（将来原样注入的提示词正文，≤300 字符）", '
+    '{"skill_name": "...", "description": "（将来原样注入的提示词正文，≤4096 估算 token）", '
     '"conditions": {"objective_types": ["win_within_rounds"], "round_max": 5}, '
     '"layer": "stage_specific", '
     '"replaces": ""}'
@@ -865,7 +865,7 @@ def parse_skills(
     vs ``defeated_less_than``). Only an *identical* name+description is a
     duplicate; a same-id / different-description entry is **rejected** with a
     ``duplicate_id`` violation (no ``_2`` suffix). The same validator rejects
-    descriptions over 300 chars and invalid/cross-stage ``replaces``; see
+    descriptions over 4096 estimated tokens (or 16000 chars) and invalid/cross-stage ``replaces``; see
     ``skillloop.proposal``.
     """
     if not raw:

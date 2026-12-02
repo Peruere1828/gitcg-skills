@@ -132,10 +132,18 @@ R3 2/20 → C3 7/50（最终，p=0.6128）；三轮 α=0.025/0.05 都拒绝。
 R1 的增益没有保留到最终；固定 50 验证与最终评测共用同一批种子，最终 p 不是独立留出。
 见 [`../reports/qoder_fixed20_fixed50_3rounds_20261203.md`](../reports/qoder_fixed20_fixed50_3rounds_20261203.md)。
 
+再按「固定 20 训练 / 50 验证 + skill 修改历史 + 长技能」跑 3 轮：
+agent 看到每版完整正文与 accepted，候选上限 4096 估算 token（对局 prompt 不再截断），
+验证通过才更新。R1 C1 8/50（p=0.5）、R2 C2 12/50（p=0.1796）、R3 C3 5/50（p=0.8062），
+三轮都拒绝，库保持 v6；最终 91–140 评测 fresh base 11/50（同库同 seeds 历史行 6/50）。
+C2 的「首杀后 1 骰切满血后台」是三轮里最强方向，但未过 α=0.025/0.05，不能入库。
+见 [`../reports/qoder_history_longskill_3rounds_20261203.md`](../reports/qoder_history_longskill_3rounds_20261203.md)。
+
 ## 重开条件
 
 1. 训练块 ≥20 seeds/关，评测包 ≥100 seeds（两臂 200 局），预注册并做 Holm；
-2. 候选只允许同关、同层 `replaces`；`skill_id` 唯一、description ≤300 字符；
+2. 候选只允许同关、同层 `replaces`；`skill_id` 唯一、description ≤16000 字符且
+   ≤4096 估算 token；
 3. 先修正抽取 prompt 的重复 id / 长度约束，并用同一批 rows 做 A/B 比较候选文本；
 4. 任何接受都必须走 `package_gate`/`skill_gate` 的配对证据；Qoder 自评不算；
 5. Qoder 无 `temperature`：同 seed 重跑会翻转 ~25% 的 3★，所以包级检验需每臂

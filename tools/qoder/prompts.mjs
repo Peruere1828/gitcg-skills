@@ -44,7 +44,7 @@ const PROPOSAL_SCHEMA = `{
       "skill_id": "unique_lower_snake_case_3_64",
       "layer": "stage_specific",
       "skill_name": "4-80 chars",
-      "description": "20-300 chars: trigger -> action/priority",
+      "description": "20-16000 chars / <=4096 estimated tokens: trigger -> action/priority; long playbooks allowed",
       "replaces": null,
       "conditions": {"stages": ["timmie"], "objective_types": ["defeated_less_than"],
                      "enemies": ["hilichurl"], "round_max": 5},
@@ -72,6 +72,8 @@ export function explorePrompt({
   libraryIndex = [],
   validationSummary = {},
   validationCount = 0,
+  validationAccepted = null,
+  skillHistory = [],
   contextWindow = 400000,
   task = "",
 }) {
@@ -93,6 +95,10 @@ TOOL BUDGET (hard)
 
 CONTEXT WINDOW
 - This session runs with a ${contextWindow}-token context window. You can read many traces without compaction; do not stop early out of context fear.
+
+LIBRARY STATE AND HISTORY
+- validation.accepted=false means the previous candidate was rejected and the library did NOT update; the current library is still the last accepted version. Do not describe rejected text as active.
+- skill_history is oldest -> newest, with full descriptions. Use it to avoid re-proposing rejected rules and to extend the accepted line; a rejected rule can only return if the new traces explain why it now works.
 
 WORKFLOW (contrast first, not failure-only)
 1. list_games; the case index mixes traceable cases (trace_lines>0 or views>0) with outcome-only cases (trace_lines=0). Use the full index and per-stage stats for prevalence; never call read_trace on an outcome-only case.
@@ -122,7 +128,9 @@ ${gameRules}
 Stage summary (n / 3★ / failures):
 ${JSON.stringify(perStage, null, 2)}
 Previous fixed-seed validation results (AGGREGATE ONLY; traces and per-seed outcomes are withheld; do not cite any validation seed/step as evidence):
-${JSON.stringify({ n: validationCount, per_stage: validationSummary }, null, 2)}
+${JSON.stringify({ n: validationCount, accepted: validationAccepted, per_stage: validationSummary }, null, 2)}
+Skill modification history (oldest -> newest; full descriptions; accepted=false means that candidate was rejected and the library did NOT change):
+${JSON.stringify(skillHistory, null, 2)}
 Stage objectives (type + text):
 ${JSON.stringify(stageObjectives, null, 2)}
 Stage context (deck slug/notes, actual deck facts, special rules):
@@ -151,17 +159,19 @@ export function proposePrompt({
   cases = [],
   validationSummary = {},
   validationCount = 0,
+  validationAccepted = null,
+  skillHistory = [],
   contextWindow = 400000,
 }) {
   const casePreview = JSON.stringify(cases.slice(0, 24), null, 2);
   const system = `You are the skill writer for a GITCG skill self-evolution round.
-You receive a validated diagnosis from phase 1. Do NOT explore, do not run experiments, and do not re-read raw rows. You have the same fixed game rules, deck facts, special rules, stage stats, case index, previous-round validation aggregates (no traces/per-seed outcomes) and existing skills as phase 1; use them. This session runs with a ${contextWindow}-token context window.
+You receive a validated diagnosis from phase 1. Do NOT explore, do not run experiments, and do not re-read raw rows. You have the same fixed game rules, deck facts, special rules, stage stats, case index, previous-round validation aggregates (no traces/per-seed outcomes), the full skill modification history, and existing skills as phase 1; use them. Do not re-propose a rule that history marks rejected unless the new trace evidence explains why it now works. This session runs with a ${contextWindow}-token context window.
 
 MACHINE VALIDATION (write_proposal enforces it; a violation returns the exact issue list)
 - skill_id: unique, 3-64 chars of [a-z0-9_], not an existing library id unless replaces equals it.
 - layer: exactly "stage_specific".
 - skill_name: 4-80 chars.
-- description: 20-300 chars, 1-3 sentences, trigger -> concrete action/priority; no generic "pay attention".
+- description: 20-16000 chars and <=4096 estimated tokens (CJK ~1 token/char; ASCII ~1 token/4 chars). Long structured playbooks are allowed and encouraged when the fix has several branches (HP/energy/hand/round): use numbered priorities and exact card/skill names, up to ~4k tokens. Still start with trigger -> concrete action, no generic "pay attention" and no training statistics. Do not pad with repeated advice.
 - conditions.stages: exactly [candidate.stage].
 - conditions.objective_types: only objectives that exist for that stage; enemies only real ids; round_max optional.
 - replaces: null, or an existing stage_specific skill of the same stage. Prefer replacing an existing skill whose text you are correcting; a new id is only injected if the loadout includes it.
@@ -184,7 +194,9 @@ ${gameRules}
 Stage summary (n / 3★ / failures):
 ${JSON.stringify(perStage, null, 2)}
 Previous fixed-seed validation results (AGGREGATE ONLY; traces and per-seed outcomes are withheld, so never cite a validation seed/step/quote as evidence):
-${JSON.stringify({ n: validationCount, per_stage: validationSummary }, null, 2)}
+${JSON.stringify({ n: validationCount, accepted: validationAccepted, per_stage: validationSummary }, null, 2)}
+Skill modification history (oldest -> newest; full descriptions; accepted=false means that candidate was rejected and the library did NOT change):
+${JSON.stringify(skillHistory, null, 2)}
 Stage context (deck slug/notes, actual deck facts, special rules):
 ${JSON.stringify({ stage_decks: stageDecks, deck_facts: deckFacts, special_rules: specialRules, special_rules_text: specialRulesText }, null, 2)}
 Stage objectives (type + text; objective_types must use the type keys):

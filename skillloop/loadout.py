@@ -42,7 +42,9 @@ LOADOUT_SYSTEM = (
 )
 
 LOADOUT_MAX_TOKENS = 256
-DESCRIPTION_LIMIT = 60
+# Long-form skills (up to ~4k tokens) must reach the game prompt intact; the
+# budget is enforced by skillloop.proposal at candidate admission instead.
+DESCRIPTION_LIMIT = 16000
 
 
 @dataclass(frozen=True)

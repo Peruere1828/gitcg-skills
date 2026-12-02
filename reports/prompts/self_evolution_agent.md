@@ -66,11 +66,15 @@ Phase 2 propose）。两阶段各用独立 system prompt，Phase 2 不再拿到�
 > 候选同时引用 3★ 与失败证据、每关 ≤2 条。`write_diagnosis` 硬检查 `read_trace` 去重后
 > 至少覆盖训练集一半以上（`floor(N/2)+1`；20 条 → 11 条），不要求读完。agent 显式
 > `--context-window 400000`（DeepSeek-Flash 有 200K/400K/1M 三档）。
-> 验证只给上一轮 50-seed 的聚合（n/3★率/objective failures）；逐 seed outcome 和
-> trace 都不进 agent。固定 20 训练 / 50 验证 × 3 轮：R1 C1 10/50（p=0.2905），
-> R2 C2 7/50、R3 C3 7/50（最终 p=0.6128），三轮均拒绝。下面 3.2/3.3 是旧版原文；
+> 验证只给上一轮 50-seed 的聚合（n/3★率/objective failures）与 `accepted`；逐 seed
+> outcome 和 trace 都不进 agent。`--history` 注入每个版本的完整 skill 正文和 accepted，
+> 让 agent 避免重复被拒绝的规则。候选上限 16000 字符 / 4096 估算 token，对局 prompt
+> 不再截断（`DESCRIPTION_LIMIT=16000`）。固定 20 训练 / 50 验证 × 3 轮、验证通过才更新：
+> R1 C1 8/50（p=0.5）、R2 C2 12/50（p=0.1796）、R3 C3 5/50（p=0.8062），均拒绝；
+> 最终 91–140 为未更新的 base v6，fresh 11/50。下面 3.2/3.3 是旧版原文；
 > 当前原文以 `tools/qoder/prompts.mjs` 和 `evolve.mjs --dry-run` 为准，实测见
-> [`../qoder_fixed20_fixed50_3rounds_20261203.md`](../qoder_fixed20_fixed50_3rounds_20261203.md)。
+> [`../qoder_fixed20_fixed50_3rounds_20261203.md`](../qoder_fixed20_fixed50_3rounds_20261203.md)、
+> [`../qoder_history_longskill_3rounds_20261203.md`](../qoder_history_longskill_3rounds_20261203.md)。
 
 ### 3.1 证据索引（`data/qoder/bundles/<tag>.json`）
 

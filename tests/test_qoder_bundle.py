@@ -5,7 +5,7 @@ and per-seed outcomes must never reach the agent. These tests pin that
 boundary plus the aggregate summary shape.
 """
 
-from scripts.qoder_evolve import _valid, _validation_cases, _validation_summary
+from scripts.qoder_evolve import _skill_history, _valid, _validation_cases, _validation_summary
 
 
 def _row(seed: int, *, stars: int, three_star: bool, failed: str | None = None):
@@ -60,3 +60,40 @@ def test_invalid_rows_are_not_counted():
     truncated["truncated"] = True
     assert _valid([bad, truncated]) == []
     assert _validation_cases([bad, truncated]) == []
+
+
+def test_skill_history_keeps_full_descriptions_and_filters_stage(tmp_path):
+    import json
+
+    payload = {
+        "entries": [
+            {
+                "round": 0,
+                "version": 6,
+                "library": "base",
+                "accepted": None,
+                "skills": [
+                    {
+                        "skill_id": "skill_chefmao",
+                        "layer": "stage_specific",
+                        "skill_name": "chefmao",
+                        "description": "长" * 5000,
+                        "conditions": {"stages": ["chefmao"]},
+                    },
+                    {
+                        "skill_id": "skill_timmie",
+                        "layer": "stage_specific",
+                        "skill_name": "timmie",
+                        "description": "timmie skill",
+                        "conditions": {"stages": ["timmie"]},
+                    },
+                ],
+            }
+        ]
+    }
+    path = tmp_path / "history.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    history = _skill_history(path, {"chefmao"})
+    assert len(history) == 1
+    assert [item["skill_id"] for item in history[0]["skills"]] == ["skill_chefmao"]
+    assert len(history[0]["skills"][0]["description"]) == 5000

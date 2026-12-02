@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from skillloop.proposal import MAX_DESCRIPTION_CHARS, validate_candidates
+from skillloop.proposal import MAX_DESCRIPTION_CHARS, MAX_DESCRIPTION_TOKENS, validate_candidates
 from skillloop.schema import Skill, SkillConditions
 
 
@@ -27,7 +27,7 @@ def test_duplicate_id_rejected_without_renaming():
     assert not any(item.skill_id.endswith("_2") for item in accepted)
 
 
-def test_description_over_300_rejected():
+def test_description_over_char_limit_rejected():
     accepted, violations = validate_candidates(
         [_skill("long_timmie", description="长" * (MAX_DESCRIPTION_CHARS + 1))],
         stage="timmie",
@@ -35,6 +35,16 @@ def test_description_over_300_rejected():
     assert accepted == []
     assert violations[0].code == "description_too_long"
     assert str(MAX_DESCRIPTION_CHARS) in violations[0].message
+
+
+def test_description_over_token_limit_rejected():
+    accepted, violations = validate_candidates(
+        [_skill("token_timmie", description="长" * (MAX_DESCRIPTION_TOKENS + 100))],
+        stage="timmie",
+    )
+    assert accepted == []
+    assert violations[0].code == "description_too_many_tokens"
+    assert "estimated tokens" in violations[0].message
 
 
 def test_bad_replaces_can_be_cleared_or_rejected():
@@ -80,3 +90,13 @@ def test_existing_id_needs_replaces():
     )
     assert accepted == []
     assert violations[0].code == "id_taken"
+
+
+def test_long_playbook_up_to_4k_tokens_accepted():
+    text = "长" * 4000
+    accepted, violations = validate_candidates(
+        [_skill("long_ok", description=text)],
+        stage="timmie",
+    )
+    assert [skill.skill_id for skill in accepted] == ["long_ok"]
+    assert violations == []

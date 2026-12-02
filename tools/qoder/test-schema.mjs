@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { REPO } from "./sandbox.mjs";
-import { validateDiagnosis, validateProposal } from "./schema.mjs";
+import { MAX_DESCRIPTION_CHARS, validateDiagnosis, validateProposal } from "./schema.mjs";
 
 const root = fs.mkdtempSync(path.join(REPO, "data/qoder/schema-test-"));
 const rows = path.join(root, "rows.jsonl");
@@ -160,12 +160,19 @@ check("duplicate id", () => {
   assert.equal(result.ok, false);
   assert.match(result.issues.join(" "), /duplicated/);
 });
-check("description >300", () => {
+check("description over char cap", () => {
   const bad = structuredClone(valid);
-  bad.candidates[0].description = "长".repeat(301);
+  bad.candidates[0].description = "长".repeat(MAX_DESCRIPTION_CHARS + 1);
   const result = validateProposal(bad, opts);
   assert.equal(result.ok, false);
-  assert.match(result.issues.join(" "), /<=300/);
+  assert.match(result.issues.join(" "), /16000/);
+});
+check("description over token cap", () => {
+  const bad = structuredClone(valid);
+  bad.candidates[0].description = "长".repeat(4200);
+  const result = validateProposal(bad, opts);
+  assert.equal(result.ok, false);
+  assert.match(result.issues.join(" "), /estimated tokens/);
 });
 check("bad quote", () => {
   const bad = structuredClone(valid);

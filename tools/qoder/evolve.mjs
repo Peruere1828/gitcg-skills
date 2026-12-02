@@ -541,6 +541,8 @@ const stageObjectives = bundleData.stage_objectives || Object.fromEntries(
 const sharedContext = {
   validationSummary: bundleData.validation?.per_stage || {},
   validationCount: bundleData.validation?.n_cases || 0,
+  validationAccepted: bundleData.validation?.accepted ?? null,
+  skillHistory: bundleData.skill_history || [],
   contextWindow: bundleData.context_window || Number(CONTEXT_WINDOW),
   gameRules: bundleData.game_rules || "",
   deckFacts: bundleData.deck_facts || {},
@@ -585,6 +587,8 @@ const summary = {
   out: path.relative(REPO, out.absolute),
   context_window: Number(CONTEXT_WINDOW),
   validation_outcomes: bundleData.validation?.n_cases || 0,
+  validation_accepted: bundleData.validation?.accepted ?? null,
+  skill_history_versions: (bundleData.skill_history || []).length,
   phases: {},
 };
 

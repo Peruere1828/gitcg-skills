@@ -37,6 +37,9 @@
 | 固定 20 训练 / 50 验证 × 3 轮 | seeds 11–30 每轮 `--trace --trace-views`；seeds 41–90 固定验证/最终评测。R1 3★ 3/20→C1 10/50（p=0.2905），R2 1/20→C2 7/50（p=0.6128），R3 2/20→C3 7/50（最终 p=0.6128）；三轮都未过 α=0.025/0.05。R1 的 +6pp 没保留到最终 |
 | 自进化 agent 显式 400K 上下文 | Qoder 的 DeepSeek-Flash 目录有 200K/400K/1M 三档；`--context-window 400000` 会写进 `result.json`。20 条 trace 的 explore 预算用 16 read_row/14 read_trace/16 board，避免因上下文压缩提前停 |
 | `read_trace` 至少覆盖训练集一半以上 | `write_diagnosis` 硬检查 `read_trace` 去重后 >= `floor(N/2)+1`；20 条 trace 要读 11 条。实测 R1/R2 读 11/20、R3 读 14/20；只读 6 条的 run 会被拒绝 |
+| 给 agent 看 skill 修改历史 | 只给当前库会让 agent 重复写上一轮被拒绝的规则。`--history` 注入每个版本的完整正文和 `accepted`；R2/R3 传 rejected 全文后，agent 改为换 `8_6_chefmao`/`skill_chefmao_2` 等不同目标。历史是文本，不是训练 trace，不构成验证泄漏 |
+| 长技能上限与对局注入 | 候选上限 16000 字符 / 4096 估算 token；`skillloop/loadout.py` 的 `DESCRIPTION_LIMIT` 必须同步提高，否则 agent 写 4k、游戏 prompt 只注入 60 字符。实测候选 456–584 token，未用满；4000 字候选已由测试通过 |
+| 验证通过才更新 skill | 三轮固定 20 训练 / 50 验证：C1 8/50（p=0.5）、C2 12/50（p=0.1796）、C3 5/50（p=0.8062），全部拒绝，库保持 base v6；最终 91–140 评测 fresh 11/50，历史同库同 seeds 6/50（Qoder 无 temperature，翻转 5 局） |
 
 ## 3. 候选方法（未验证）
 

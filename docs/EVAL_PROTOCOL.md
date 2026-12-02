@@ -97,9 +97,9 @@ loadout 规划器不再产出 rule/目标类 pin，历史 loadout 里的 rule pi
   同一 seed 的轨迹会因 Qoder 无 `temperature` 翻转，这是训练噪声，不是泄漏。
 - **验证/入库块固定 50 seeds（41–90）**，每轮只跑候选臂（base 行固定复用），
   用 `scripts.package_gate --alpha 0.025` 判定。
-- **第 N 轮后的 50 seeds 就是最终评测**；验证与最终评测共用同一批种子，
-  因此最终 p 不是独立留出检验，报告必须写明「候选在 R1..R(N-1) 已间接看过
-  这批种子的聚合 3★ 率」。
+- **验证与最终评测分块**：3 轮都用固定 41–90 做准入；3 轮结束后另跑
+  91–140（新 50 seeds）作为最终评测。若三轮都拒绝，最终库就是未更新的基线。
+  验证只给聚合，最终 p 仍报告，但不把 41–90 的验证 p 当作独立确认。
 - **agent 可见性**：
   - 训练：20 条 trace 全部可读，`read_trace` 去重后至少覆盖
     `floor(N/2)+1`（20 条 → 11 条）；
@@ -111,6 +111,15 @@ loadout 规划器不再产出 rule/目标类 pin，历史 loadout 里的 rule pi
   目录提供 200K/400K/1M 三档。
 - **预算/并发**：训练 20 局 + 验证 50 局 + agent 3 轮，8 workers；一次
   50-seed 验证实测 14–15 min、约 100 credits。
+- **更新规则（2026-12-03 起）**：每轮候选先在固定 50 seeds 上判；**通过才更新 skill，
+  否则库保持不变**，下一轮仍从当前（未更新）库重跑训练 trace。
+- **skill 修改历史**：`--history` 把每个版本的完整正文和 `accepted` 注入两阶段 prompt；
+  `accepted=false` 的候选仍可见，但明确标记为未入库。历史只包含 skill 文本，
+  不含验证 trace/逐 seed outcome。
+- **长技能**：候选上限 16000 字符 / 4096 估算 token；`skillloop/loadout.py` 的
+  `DESCRIPTION_LIMIT` 同步为 16000，对局 prompt 不截断。4k token 是上限，不是要求。
+- **最终评测**：3 轮结束后在**新的 50 seeds（例如 91–140）**上跑最终库一次；
+  若三轮都拒绝，最终库就是未更新的基线，报告必须写明这一点。
 
 ### 4.1 执行入口：`scripts/skill_gate.py`
 

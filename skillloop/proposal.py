@@ -9,16 +9,38 @@ errors and produces candidates that look valid but are not.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 from typing import Iterable, Mapping, Sequence
 
 from skillloop.schema import Skill
 
-#: The injection side uses 300 chars for existing descriptions; make it a hard
-#: candidate limit instead of a display-only truncation.
-MAX_DESCRIPTION_CHARS = 300
+#: Candidate descriptions may be long-form playbooks. The game prompt now
+#: injects them untruncated, so cap by both characters and an approximate token
+#: count (CJK chars + ASCII word pieces) to keep a single skill near 4k tokens.
+MAX_DESCRIPTION_CHARS = 16000
+MAX_DESCRIPTION_TOKENS = 4096
 MAX_SKILL_NAME_CHARS = 80
 MAX_SKILLS_PER_STAGE = 2
+
+_CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+_ASCII_RUN_RE = re.compile(r"[A-Za-z0-9_]+")
+
+
+def estimate_tokens(text: str) -> int:
+    """Conservative token estimate without a model tokenizer.
+
+    CJK characters count as one token each, ASCII words/numbers as four
+    characters per token, and the remaining punctuation as two characters per
+    token. Chinese playbooks therefore cap near 4096 characters, while English
+    ones get roughly 16k characters.
+    """
+    value = str(text or "")
+    cjk = len(_CJK_RE.findall(value))
+    ascii_tokens = sum(max(1, (len(run) + 3) // 4) for run in _ASCII_RUN_RE.findall(value))
+    rest = _CJK_RE.sub("", _ASCII_RUN_RE.sub("", value))
+    other = sum(1 for char in rest if not char.isspace())
+    return cjk + ascii_tokens + (other + 1) // 2
 
 
 @dataclass(frozen=True)
@@ -84,6 +106,17 @@ def validate_candidates(
                     "description",
                     "description_too_long",
                     f"{len(skill.description)} > {MAX_DESCRIPTION_CHARS} characters",
+                )
+            )
+            continue
+        tokens = estimate_tokens(skill.description)
+        if tokens > MAX_DESCRIPTION_TOKENS:
+            violations.append(
+                CandidateViolation(
+                    skill.skill_id,
+                    "description",
+                    "description_too_many_tokens",
+                    f"~{tokens} > {MAX_DESCRIPTION_TOKENS} estimated tokens",
                 )
             )
             continue

@@ -419,18 +419,20 @@ def test_parse_skills_rejects_duplicate_id_instead_of_renaming(capsys):
     assert "renamed to" not in err
 
 
-def test_parse_skills_rejects_322_and_369_char_descriptions(capsys):
-    """Failures/008: 322/369-char candidates must be rejected, not truncated."""
+def test_parse_skills_rejects_over_limit_descriptions(capsys):
+    """Descriptions are long-form now; only the 16000-char / 4096-token cap rejects."""
+    from skillloop.proposal import MAX_DESCRIPTION_CHARS
+
+    over = "长" * (MAX_DESCRIPTION_CHARS + 1)
     raw = json.dumps([
         {"skill_name": "正常候选", "description": "短规则。" * 10},
-        {"skill_name": "长描述322", "description": "长" * 322},
-        {"skill_name": "长描述369", "description": "长" * 369},
+        {"skill_name": "长描述", "description": over},
     ])
     skills = parse_skills(raw, stage="wagner")
     assert [skill.skill_name for skill in skills] == ["正常候选"]
     err = capsys.readouterr().err
     assert "description_too_long" in err
-    assert "322 > 300" in err and "369 > 300" in err
+    assert f"{len(over)} > {MAX_DESCRIPTION_CHARS}" in err
 
 
 def test_parse_skills_enforces_same_stage_layer_replaces(capsys):

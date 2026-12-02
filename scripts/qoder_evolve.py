@@ -66,7 +66,8 @@ def _library_summary(root: Path) -> dict[str, Any]:
                 "stage": skill.get("stage"),
                 "stages": (skill.get("conditions") or {}).get("stages", []),
                 "skill_name": skill.get("skill_name"),
-                "description": str(skill.get("description") or "")[:300],
+                "description": str(skill.get("description") or ""),
+                "description_chars": len(str(skill.get("description") or "")),
                 "replaces": skill.get("replaces"),
             }
         )
@@ -164,12 +165,62 @@ def _validation_summary(cases: list[dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
+def _skill_history(path: Path | None, stages: set[str]) -> list[dict[str, Any]]:
+    """Full description history for the stage(s) under evolution.
+
+    The input is a JSON file ``{"entries": [...]}`` (or a bare list). Each entry
+    carries version/round/accepted and a full skill list; only skills whose
+    ``conditions.stages`` intersect the current stages are kept.
+    """
+    if path is None:
+        return []
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    entries = payload.get("entries") if isinstance(payload, dict) else payload
+    if not isinstance(entries, list):
+        return []
+    history: list[dict[str, Any]] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        skills: list[dict[str, Any]] = []
+        for skill in entry.get("skills") or ():
+            if not isinstance(skill, dict):
+                continue
+            conditions = skill.get("conditions") or {}
+            skill_stages = set(conditions.get("stages") or ())
+            if stages and not (skill_stages & stages):
+                continue
+            skills.append(
+                {
+                    "skill_id": skill.get("skill_id"),
+                    "layer": skill.get("layer"),
+                    "skill_name": skill.get("skill_name"),
+                    "description": str(skill.get("description") or ""),
+                    "conditions": conditions,
+                    "replaces": skill.get("replaces"),
+                }
+            )
+        history.append(
+            {
+                "round": entry.get("round"),
+                "version": entry.get("version"),
+                "library": entry.get("library"),
+                "accepted": entry.get("accepted"),
+                "skills": skills,
+            }
+        )
+    history.sort(key=lambda item: (int(item.get("version") or 0), str(item.get("round") or "")))
+    return history
+
+
 def build_bundle(
     rows: list[dict[str, Any]],
     *,
     library_root: Path,
     source: Path,
     validation_rows: list[dict[str, Any]] | None = None,
+    validation_accepted: bool | None = None,
+    history: list[dict[str, Any]] | None = None,
     context_window: int = 400000,
 ) -> dict[str, Any]:
     valid = _valid(rows)
@@ -334,9 +385,11 @@ def build_bundle(
         "context_window": int(context_window),
         "validation": {
             "n_cases": len(validation_cases),
+            "accepted": validation_accepted,
             "per_stage": _validation_summary(validation_cases),
             "trace_policy": "aggregate only; traces, decision_views and per-seed outcomes are stripped",
         },
+        "skill_history": history or [],
     }
 
 
@@ -367,6 +420,17 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=400000,
         help="explicit Qoder context window (DeepSeek-Flash supports 200K/400K/1M)",
+    )
+    parser.add_argument(
+        "--history",
+        default="",
+        help="skill modification history JSON (latest applied versions first/last; full descriptions)",
+    )
+    parser.add_argument(
+        "--validation-accepted",
+        default="unknown",
+        choices=("true", "false", "unknown"),
+        help="whether the previous round's candidate passed admission",
     )
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--python", default=DEFAULT_PY)
@@ -400,11 +464,24 @@ def main(argv: list[str] | None = None) -> int:
             validation_rows = [
                 row for row in validation_rows if str(row.get("stage")) in only
             ]
+    validation_accepted = (
+        None
+        if args.validation_accepted == "unknown"
+        else args.validation_accepted == "true"
+    )
+    history_rows: list[dict[str, Any]] = []
+    if args.history:
+        history_path = Path(args.history)
+        if not history_path.exists():
+            raise SystemExit(f"history file not found: {history_path}")
+        history_rows = _skill_history(history_path, only)
     bundle = build_bundle(
         rows,
         library_root=library_root,
         source=rows_path,
         validation_rows=validation_rows,
+        validation_accepted=validation_accepted,
+        history=history_rows,
         context_window=args.context_window,
     )
     bundle_path.write_text(

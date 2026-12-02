@@ -10,6 +10,19 @@ import path from "node:path";
 import { z } from "zod";
 import { REPO, resolveInside } from "./sandbox.mjs";
 
+export const MAX_DESCRIPTION_CHARS = 16000;
+export const MAX_DESCRIPTION_TOKENS = 4096;
+
+function estimateTokens(text) {
+  const value = String(text || "");
+  const cjk = (value.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
+  const asciiRuns = value.match(/[A-Za-z0-9_]+/g) || [];
+  const asciiTokens = asciiRuns.reduce((sum, run) => sum + Math.max(1, Math.ceil(run.length / 4)), 0);
+  const rest = value.replace(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g, "").replace(/[A-Za-z0-9_]+/g, "");
+  const other = [...rest].filter((char) => !/\s/.test(char)).length;
+  return cjk + asciiTokens + Math.ceil(other / 2);
+}
+
 const SkillId = z
   .string()
   .regex(/^[a-z0-9][a-z0-9_]{2,63}$/, "skill_id must be 3-64 chars of [a-z0-9_]");
@@ -50,7 +63,7 @@ export const CandidateSchema = z
     skill_id: SkillId,
     layer: z.literal("stage_specific"),
     skill_name: z.string().min(4).max(80),
-    description: z.string().min(20).max(300),
+    description: z.string().min(20).max(MAX_DESCRIPTION_CHARS),
     replaces: z.string().min(1).max(64).nullable(),
     conditions: Conditions,
     evidence: z.array(EvidenceRef).min(1).max(3),
@@ -204,6 +217,12 @@ function candidateError(candidate, index, rows, library) {
   }
   if (candidate.conditions.stages.length !== 1 || candidate.conditions.stages[0] !== candidate.stage) {
     issues.push(`${tag}.conditions.stages must be exactly ["${candidate.stage}"]`);
+  }
+  const descriptionTokens = estimateTokens(candidate.description);
+  if (descriptionTokens > MAX_DESCRIPTION_TOKENS) {
+    issues.push(
+      `${tag}.description is ~${descriptionTokens} tokens > ${MAX_DESCRIPTION_TOKENS} estimated tokens`,
+    );
   }
   const existing = library.skills.get(candidate.skill_id);
   if (existing && candidate.replaces !== candidate.skill_id) {
