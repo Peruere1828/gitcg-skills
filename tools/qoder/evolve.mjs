@@ -51,6 +51,10 @@ function has(name) {
 
 const MODEL = arg("model", process.env.QODER_MODEL || "DeepSeek-Flash");
 const EFFORT = arg("effort", process.env.QODER_EVOLVE_EFFORT || "high");
+const CONTEXT_WINDOW = arg("context-window", process.env.QODER_CONTEXT_WINDOW || "400000");
+if (Number(CONTEXT_WINDOW) < 400000) {
+  throw new Error(`context window ${CONTEXT_WINDOW} is below the 400000-token minimum`);
+}
 const MAX_TURNS_EXPLORE = Math.max(1, Number(arg("max-turns", 24)));
 const MAX_TURNS_PROPOSE = Math.max(1, Number(arg("propose-turns", 8)));
 const TIMEOUT_MS = Math.max(60_000, Number(arg("timeout", process.env.QODER_EVOLVE_TIMEOUT_MS || 1_800_000)));
@@ -206,7 +210,18 @@ function inspectTools() {
         limit: z.number().int().min(1).max(80).optional(),
       },
       async ({ rows_path, stage, seed, limit }) => {
-        const args = ["list", "--rows", rows_path || rowsPath];
+        if (rows_path && path.resolve(REPO, rows_path) !== path.resolve(REPO, rowsPath)) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `ERROR: list_games is restricted to the training rows (${rowsPath}); validation/eval rows are withheld.`,
+              },
+            ],
+            isError: true,
+          };
+        }
+        const args = ["list", "--rows", rowsPath];
         if (stage) args.push("--stage", stage);
         if (seed) args.push("--seed", String(seed));
         if (limit) args.push("--limit", String(limit));
@@ -217,10 +232,22 @@ function inspectTools() {
       "read_row",
       "Read one game's metadata/objectives (no trace/views).",
       { rows_path: rows, stage: z.string(), seed: z.number().int().positive() },
-      async ({ rows_path, stage, seed }) =>
-        inspectResult(
-          await runInspect(["row", "--rows", rows_path || rowsPath, "--stage", stage, "--seed", String(seed)]),
-        ),
+      async ({ rows_path, stage, seed }) => {
+        if (rows_path && path.resolve(REPO, rows_path) !== path.resolve(REPO, rowsPath)) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `ERROR: read_row is restricted to the training rows (${rowsPath}); validation/eval rows are withheld.`,
+              },
+            ],
+            isError: true,
+          };
+        }
+        return inspectResult(
+          await runInspect(["row", "--rows", rowsPath, "--stage", stage, "--seed", String(seed)]),
+        );
+      },
     ),
     tool(
       "read_trace",
@@ -233,8 +260,19 @@ function inspectTools() {
         limit: z.number().int().min(1).max(120).optional(),
       },
       async ({ rows_path, stage, seed, offset, limit }) => {
+        if (rows_path && path.resolve(REPO, rows_path) !== path.resolve(REPO, rowsPath)) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `ERROR: read_trace is restricted to the training rows (${rowsPath}); validation/eval traces are withheld.`,
+              },
+            ],
+            isError: true,
+          };
+        }
         const args = [
-          "trace", "--rows", rows_path || rowsPath,
+          "trace", "--rows", rowsPath,
           "--stage", stage, "--seed", String(seed),
         ];
         if (offset !== undefined) args.push("--offset", String(offset));
@@ -253,13 +291,25 @@ function inspectTools() {
         seed: z.number().int().positive(),
         step: z.number().int().min(0),
       },
-      async ({ rows_path, stage, seed, step }) =>
-        inspectResult(
+      async ({ rows_path, stage, seed, step }) => {
+        if (rows_path && path.resolve(REPO, rows_path) !== path.resolve(REPO, rowsPath)) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `ERROR: board_at_step is restricted to the training rows (${rowsPath}); validation/eval boards are withheld.`,
+              },
+            ],
+            isError: true,
+          };
+        }
+        return inspectResult(
           await runInspect([
-            "board", "--rows", rows_path || rowsPath,
+            "board", "--rows", rowsPath,
             "--stage", stage, "--seed", String(seed), "--step", String(step),
           ]),
-        ),
+        );
+      },
     ),
   ];
 }
@@ -299,20 +349,21 @@ function gitcgTool() {
 function writeDiagnosisTool() {
   return tool(
     "write_diagnosis",
-    "Validate and write diagnosis.json. Requires read_trace for every traceable case (up to 10) first.",
+    "Validate and write diagnosis.json. Requires read_trace for more than half of the traceable training cases.",
     { diagnosis: z.record(z.string(), z.any()) },
     async ({ diagnosis: value }) => {
       const traceable = [...loadRows(rowsPath).entries()]
         .filter(([, row]) => (row.trace?.length || row.decision_views?.length))
-        .slice(0, 10)
         .map(([key]) => key);
-      const missing = traceable.filter((key) => !readTraceSeeds.has(key));
-      if (missing.length) {
+      const required = Math.floor(traceable.length / 2) + 1;
+      const read = traceable.filter((key) => readTraceSeeds.has(key));
+      if (traceable.length && read.length < required) {
+        const missing = traceable.filter((key) => !readTraceSeeds.has(key));
         return {
           content: [
             {
               type: "text",
-              text: `read_trace missing for: ${missing.join(", ")}. Read every traceable case (up to 10) before write_diagnosis.`,
+              text: `read_trace covered ${read.length}/${traceable.length}; need more than half (>=${required}). Unread: ${missing.join(", ")}.`,
             },
           ],
           isError: true,
@@ -397,7 +448,7 @@ async function runPhase(phase, system, user, tools, maxTurns) {
         allowedTools: allowed,
         disallowedTools: builtinDisallow(),
         permissionMode: "default",
-        extraArgs: { "reasoning-effort": EFFORT },
+        extraArgs: { "reasoning-effort": EFFORT, "context-window": CONTEXT_WINDOW },
         abortController: controller,
         includePartialMessages: false,
       },
@@ -488,6 +539,9 @@ const stageObjectives = bundleData.stage_objectives || Object.fromEntries(
   ]),
 );
 const sharedContext = {
+  validationSummary: bundleData.validation?.per_stage || {},
+  validationCount: bundleData.validation?.n_cases || 0,
+  contextWindow: bundleData.context_window || Number(CONTEXT_WINDOW),
   gameRules: bundleData.game_rules || "",
   deckFacts: bundleData.deck_facts || {},
   specialRulesText: bundleData.special_rules_text || {},
@@ -529,6 +583,8 @@ const summary = {
   rows: rowsPath,
   library: libraryPath,
   out: path.relative(REPO, out.absolute),
+  context_window: Number(CONTEXT_WINDOW),
+  validation_outcomes: bundleData.validation?.n_cases || 0,
   phases: {},
 };
 

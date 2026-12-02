@@ -33,8 +33,10 @@
 | Qoder 包级检验不能只做单次 seed 配对 | 无 `temperature`，同 seed 重跑会翻转 ~25% 的 3★（chefmao 41–80：candidate 12/40→7/40，11 个 seed 翻转）；100 seeds 只对 ≥15pp 效应有 ~75% 功效。每臂重复 k 次取平均，或改用非配对检验（`reports/qoder_large_sample_20261203.md`） |
 | 两阶段 agent 喂同一套上下文 | phase 1 只看 stage slug/notes、phase 2 只看 diagnosis 会写出与牌组/规则脱节的技能；两阶段都注入 `GAME_RULES_V2` + `deck_facts` + `special_rules_text` + 库内技能正文，phase 2 还要 per-stage 统计/case 索引（`reports/qoder_agent_contrastive_20261203.md`） |
 | 候选必须做 3★ + 失败对照 | 只读失败局会写出「一律保命」的规则；agent 读 2 个 0★ + 2 个 3★（4 条 trace），写 `winning_line`，候选只在「低血 + 敌方仍有 3+ 伤害技能」时防守。chefmao 5 局版 40 seeds 3/40→5/40（p=0.34，未采纳）；140 局语料（10 traced + 130 outcome-only）版 40 seeds 3/40→7/40（p=0.1094，未采纳；3★ 3→7、wins 28→24、deaths 3→7）；10-trace v5 50 seeds 6/50→9/50（p=0.2905；α=0.025/0.05 均拒绝；wins 42→35、deaths 6→9） |
-| 验证 seeds 的 outcome 也是泄漏 | 10-trace v5（seeds 11–20）只看训练 trace，50-seed 验证 91–140 clean：p=0.2905；v3 的 140 语料把 41–140 的逐 seed 结局放进 case index，又用 41–80 gate，v3 p=0.1094 可能偏乐观。验证/eval seeds 的 trace 和 outcome 都不应进候选生成；需要 prevalence 时用训练块或独立种子块的聚合统计 |
-| ≤10 条 trace 要全部读 | `write_diagnosis` 现在硬检查 `read_trace` 覆盖每个 traceable case（≤10）；v4 只读 6 条被拒，v5 读满 10 条（13/11/14/20/19/12/15/16/17/18）才写 diagnosis |
+| 验证 trace 不可见；逐 seed outcome 也不进候选 | 10-trace v5（seeds 11–20）只看训练 trace，50-seed 验证 91–140 clean：p=0.2905；v3 的 140 语料把 41–140 的逐 seed 结局放进 case index，又用 41–80 gate，v3 p=0.1094 可能偏乐观。当前设计只把上一轮 50-seed **聚合**（n/3★率/objective failures）喂给下一轮，逐 seed outcome 和 trace 都不进 agent |
+| 固定 20 训练 / 50 验证 × 3 轮 | seeds 11–30 每轮 `--trace --trace-views`；seeds 41–90 固定验证/最终评测。R1 3★ 3/20→C1 10/50（p=0.2905），R2 1/20→C2 7/50（p=0.6128），R3 2/20→C3 7/50（最终 p=0.6128）；三轮都未过 α=0.025/0.05。R1 的 +6pp 没保留到最终 |
+| 自进化 agent 显式 400K 上下文 | Qoder 的 DeepSeek-Flash 目录有 200K/400K/1M 三档；`--context-window 400000` 会写进 `result.json`。20 条 trace 的 explore 预算用 16 read_row/14 read_trace/16 board，避免因上下文压缩提前停 |
+| `read_trace` 至少覆盖训练集一半以上 | `write_diagnosis` 硬检查 `read_trace` 去重后 >= `floor(N/2)+1`；20 条 trace 要读 11 条。实测 R1/R2 读 11/20、R3 读 14/20；只读 6 条的 run 会被拒绝 |
 
 ## 3. 候选方法（未验证）
 

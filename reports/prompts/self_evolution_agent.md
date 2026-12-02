@@ -61,16 +61,16 @@ Phase 2 propose）。两阶段各用独立 system prompt，Phase 2 不再拿到�
 
 > **2026-12-03 更新**：两阶段现在都注入 `GAME_RULES_V2`（4031 字符）、`deck_facts`
 > （角色/元素/卡牌计数）、`special_rules_text`、per-stage 统计、case 索引和库内技能正文；
-> phase 1 要求写 `winning_line`（3★ seed/step/quote/contrast），explore 预算为
-> 4 list_games / 10 read_row / 10 read_trace / 10 board_at_step，默认 24 turns
-> （实测 `--max-turns 28`）；phase 2 要求每条候选同时引用 3★ 与失败证据、每关 ≤2 条。
-> case index 里 `trace_lines=0` 的行只用于 prevalence，不读 trace。`write_diagnosis`
-> 还会硬检查 `read_trace` 是否覆盖每个 traceable case（≤10）；10-trace v5 读满 10 条，
-> 50-seed 验证 6/50 vs 9/50（p=0.2905；α=0.025/0.05 均拒绝）。验证/eval seeds 的
-> trace 和 outcome 都不应进候选生成。下面 3.2/3.3 是旧版原文；当前原文以
-> `tools/qoder/prompts.mjs` 和 `evolve.mjs --dry-run` 为准，实测见
-> [`../qoder_agent_contrastive_20261203.md`](../qoder_agent_contrastive_20261203.md)、
-> [`../qoder_10trace_50seed_20261203.md`](../qoder_10trace_50seed_20261203.md)。
+> phase 1 要求写 `winning_line`（3★ seed/step/quote/contrast），20 条 trace 的 explore
+> 预算为 4 list_games / 16 read_row / 14 read_trace / 16 board_at_step；phase 2 要求每条
+> 候选同时引用 3★ 与失败证据、每关 ≤2 条。`write_diagnosis` 硬检查 `read_trace` 去重后
+> 至少覆盖训练集一半以上（`floor(N/2)+1`；20 条 → 11 条），不要求读完。agent 显式
+> `--context-window 400000`（DeepSeek-Flash 有 200K/400K/1M 三档）。
+> 验证只给上一轮 50-seed 的聚合（n/3★率/objective failures）；逐 seed outcome 和
+> trace 都不进 agent。固定 20 训练 / 50 验证 × 3 轮：R1 C1 10/50（p=0.2905），
+> R2 C2 7/50、R3 C3 7/50（最终 p=0.6128），三轮均拒绝。下面 3.2/3.3 是旧版原文；
+> 当前原文以 `tools/qoder/prompts.mjs` 和 `evolve.mjs --dry-run` 为准，实测见
+> [`../qoder_fixed20_fixed50_3rounds_20261203.md`](../qoder_fixed20_fixed50_3rounds_20261203.md)。
 
 ### 3.1 证据索引（`data/qoder/bundles/<tag>.json`）
 

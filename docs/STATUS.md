@@ -155,6 +155,7 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | 10 局采样 | 合并 `r1_train`+`r2_train` 的 chefmao（seeds 11–20，10 局，3★ 3/10）；explore 预算提到 4 read_row/4 read_trace/6 board，agent 读 11/13/19/15 四条 trace，写 2 条 186/152 字符候选（替换 `skill_chefmao`/`skill_chefmao_2`），validation ok；40-seed gate 未跑 |
 | 140 局语料 | 10 条 traced（seeds 11–20）+ 130 条 outcome-only（smoke 1–10、r1 gate 21–40、100-seed base 41–140）；26/140 3★；预算 4/10/10/10、turns 24；agent 读 8 条 trace，写 2 条 200/191 字符候选（替换 `skill_chefmao`/`8_6_chefmao`）；40 seeds base 3/40 vs 7/40，Δ+10pp，d10=1/d01=5，p=0.1094，未采纳；3★ 3→7、wins 28→24、deaths< 3→7（140 语料含 41–140 的逐 seed 结局，v3 gate 又用 41–80 → outcome leakage，p 可能偏乐观；v5 clean 50-seed p=0.2905） |
 | 10-trace v5 / 50 seeds | 10 traces（seeds 11–20）全部读（`write_diagnosis` 硬检查）；1 条 212 字符候选替换 `skill_chefmao`；50 seeds 91–140 base 6/50 vs 9/50，Δ+6pp，d10=5/d01=8，p=0.2905；α=0.025 和 α=0.05 均拒绝；3★ 6→9、wins 42→35、deaths< 6→9 |
+| 固定 20 训练 / 50 验证 × 3 轮 | 固定训练 seeds 11–30（20 局 `--trace --trace-views`），固定验证 seeds 41–90（50 局）；R1 训练 3★ 3/20、C1 10/50（p=0.2905），R2 训练 1/20、C2 7/50（p=0.6128），R3 训练 2/20、C3 7/50（最终，p=0.6128）；每轮 agent 读 trace 11/20、11/20、14/20（> 一半），只收到上一轮 50-seed 聚合（无 per-seed outcome/trace）；三次 `context_window=400000`；α=0.025/0.05 均拒绝，未采纳 |
 | 抽取校验 | `skillloop/proposal.py` 与 Qoder 同规则：重复 `skill_id` 拒绝（不再 `_2`）、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；真实 Qoder timmie 抽取 2 candidates / 0 rejected / 0 errors / 4.09 credits（name 24/30，desc 198/146，replaces 同关） |
 | 原始数据工具 | `list_games`/`read_row`/`read_trace`/`board_at_step` + `scripts/qoder_inspect.py`；`skillloop.run --trace-views` 持久化 `decision_views`/`decision_meta`，旧行明确降级到 trace |
 | 基线对照 | Qoder `llm_empty` 5/20、`static` 7/20（4 关 × seeds 11–15；0 errors；115/108 s；52.7/39.7 credits）；配对 Δ=+0.10，p=0.363，不显著 |
@@ -164,7 +165,8 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 
 完整证据与复现命令见 [`../reports/qoder_integration_20261203.md`](../reports/qoder_integration_20261203.md)；
 100-seed 扩样与同种子重跑见 [`../reports/qoder_large_sample_20261203.md`](../reports/qoder_large_sample_20261203.md)；
-两阶段上下文修复与 40-seed 对比式候选见 [`../reports/qoder_agent_contrastive_20261203.md`](../reports/qoder_agent_contrastive_20261203.md)。
+两阶段上下文修复与 40-seed 对比式候选见 [`../reports/qoder_agent_contrastive_20261203.md`](../reports/qoder_agent_contrastive_20261203.md)；
+固定 20 训练 / 50 验证 × 3 轮见 [`../reports/qoder_fixed20_fixed50_3rounds_20261203.md`](../reports/qoder_fixed20_fixed50_3rounds_20261203.md)。
 
 ## 5. 运行命令（当前有效）
 

@@ -21,6 +21,8 @@ const DENY_PREFIXES = [
   "node_modules",
   "tools/qoder/node_modules",
   "data/qoder/secrets",
+  "data/gate",
+  "data/pilot",
   "reports/raw",
 ];
 const DENY_BASENAMES = new Set([".env"]);

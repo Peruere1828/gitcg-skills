@@ -124,6 +124,14 @@ base 6/50 vs candidate 9/50，Δ+6pp，d10=5/d01=8，**p=0.2905**；
 验证/eval seeds 的 trace 和 outcome 都不应进候选生成。
 见 [`../reports/qoder_10trace_50seed_20261203.md`](../reports/qoder_10trace_50seed_20261203.md)。
 
+按「固定 20 训练 / 固定 50 验证 × 3 轮」再跑一次（训练 seeds 11–30，验证 41–90；
+R2/R3 只喂上一轮 50-seed 聚合，不给逐 seed outcome/trace）：
+R1 3★ 3/20 → C1 10/50（Δ+6pp，p=0.2905），R2 1/20 → C2 7/50（p=0.6128），
+R3 2/20 → C3 7/50（最终，p=0.6128）；三轮 α=0.025/0.05 都拒绝。
+每轮 `read_trace` 覆盖 11/20、11/20、14/20（> 一半），`context_window=400000`。
+R1 的增益没有保留到最终；固定 50 验证与最终评测共用同一批种子，最终 p 不是独立留出。
+见 [`../reports/qoder_fixed20_fixed50_3rounds_20261203.md`](../reports/qoder_fixed20_fixed50_3rounds_20261203.md)。
+
 ## 重开条件
 
 1. 训练块 ≥20 seeds/关，评测包 ≥100 seeds（两臂 200 局），预注册并做 Holm；

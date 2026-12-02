@@ -104,11 +104,73 @@ def _admission_summary(root: Path) -> dict[str, Any]:
     }
 
 
+def _validation_cases(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Outcome-only view of the validation block.
+
+    Validation traces must never reach the agent, so this deliberately keeps
+    only per-seed outcomes (stars/objectives/rounds) and drops trace,
+    decision_views, decision_meta and any replay text.
+    """
+    cases: list[dict[str, Any]] = []
+    for row in sorted(
+        _valid(rows), key=lambda item: (str(item.get("stage")), int(item.get("seed") or 0))
+    ):
+        cases.append(
+            {
+                "stage": row.get("stage"),
+                "seed": row.get("seed"),
+                "three_star": bool(row.get("three_star")),
+                "stars": row.get("stars"),
+                "rounds": row.get("rounds"),
+                "objectives": row.get("objectives") or {},
+                "failed": [
+                    name
+                    for name, achieved in (row.get("objectives") or {}).items()
+                    if not achieved
+                ],
+                "llm_calls": row.get("llm_calls"),
+                "llm_errors": row.get("llm_errors"),
+                "source": row.get("source"),
+            }
+        )
+    return cases
+
+
+def _validation_summary(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    by_stage: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for case in cases:
+        by_stage[str(case.get("stage"))].append(case)
+    summary: dict[str, Any] = {}
+    for stage, items in sorted(by_stage.items()):
+        failures: Counter[str] = Counter()
+        for item in items:
+            for name, achieved in (item.get("objectives") or {}).items():
+                if not achieved:
+                    failures[name] += 1
+        summary[stage] = {
+            "n": len(items),
+            "three_star": sum(1 for item in items if item.get("three_star")),
+            "three_star_rate": round(
+                sum(1 for item in items if item.get("three_star")) / len(items), 4
+            ),
+            "mean_stars": round(
+                sum(float(item.get("stars") or 0) for item in items) / len(items), 3
+            ),
+            "mean_rounds": round(
+                sum(float(item.get("rounds") or 0) for item in items) / len(items), 2
+            ),
+            "objective_failures": dict(failures),
+        }
+    return summary
+
+
 def build_bundle(
     rows: list[dict[str, Any]],
     *,
     library_root: Path,
     source: Path,
+    validation_rows: list[dict[str, Any]] | None = None,
+    context_window: int = 400000,
 ) -> dict[str, Any]:
     valid = _valid(rows)
     if not valid:
@@ -239,6 +301,7 @@ def build_bundle(
                 "provider": row.get("provider"),
             }
         )
+    validation_cases = _validation_cases(validation_rows or [])
     try:
         source_rel = str(source.resolve().relative_to(REPO))
     except ValueError:
@@ -268,6 +331,12 @@ def build_bundle(
         "deck_facts": deck_facts,
         "cases": cases,
         "per_stage": per_stage,
+        "context_window": int(context_window),
+        "validation": {
+            "n_cases": len(validation_cases),
+            "per_stage": _validation_summary(validation_cases),
+            "trace_policy": "aggregate only; traces, decision_views and per-seed outcomes are stripped",
+        },
     }
 
 
@@ -282,15 +351,30 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--tag", default="")
     parser.add_argument("--out", default="", help="proposal directory")
+    parser.add_argument(
+        "--validation-rows",
+        default="",
+        help="fixed validation block; only aggregate outcomes reach the agent (no traces/per-seed rows)",
+    )
     parser.add_argument("--bundle-only", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--phase", default="all", choices=("all", "explore", "propose"))
     parser.add_argument("--model", default="DeepSeek-Flash")
     parser.add_argument("--effort", default="high", help="Qoder reasoning effort (high|max)")
     parser.add_argument("--max-turns", type=int, default=24)
+    parser.add_argument(
+        "--context-window",
+        type=int,
+        default=400000,
+        help="explicit Qoder context window (DeepSeek-Flash supports 200K/400K/1M)",
+    )
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--python", default=DEFAULT_PY)
     args = parser.parse_args(argv)
+    if args.context_window < 400000:
+        raise SystemExit(
+            f"--context-window {args.context_window} is below the 400000-token minimum"
+        )
 
     rows_path = Path(args.rows)
     if not rows_path.exists():
@@ -306,7 +390,23 @@ def main(argv: list[str] | None = None) -> int:
         rows = [row for row in rows if str(row.get("stage")) in only]
         if not rows:
             raise SystemExit(f"--stages {args.stages!r} matched no rows in {rows_path}")
-    bundle = build_bundle(rows, library_root=library_root, source=rows_path)
+    validation_rows: list[dict[str, Any]] = []
+    if args.validation_rows:
+        validation_path = Path(args.validation_rows)
+        if not validation_path.exists():
+            raise SystemExit(f"validation rows not found: {validation_path}")
+        validation_rows = _rows(validation_path)
+        if only:
+            validation_rows = [
+                row for row in validation_rows if str(row.get("stage")) in only
+            ]
+    bundle = build_bundle(
+        rows,
+        library_root=library_root,
+        source=rows_path,
+        validation_rows=validation_rows,
+        context_window=args.context_window,
+    )
     bundle_path.write_text(
         json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -314,7 +414,8 @@ def main(argv: list[str] | None = None) -> int:
         f"[qoder-evolve] bundle {bundle_path.relative_to(REPO)}: "
         f"{bundle['n_valid']}/{bundle['n_rows']} valid rows, "
         f"{len(bundle['stages'])} stage(s), library v"
-        f"{bundle['library'].get('library_version')}"
+        f"{bundle['library'].get('library_version')}, "
+        f"{bundle['validation']['n_cases']} validation outcomes (aggregate)"
     )
     if args.bundle_only:
         return 0
@@ -339,6 +440,8 @@ def main(argv: list[str] | None = None) -> int:
         str(args.max_turns),
         "--effort",
         args.effort,
+        "--context-window",
+        str(args.context_window),
         "--timeout",
         str(args.timeout * 1000),
         "--pat-file",

@@ -70,6 +70,9 @@ export function explorePrompt({
   deckFacts = {},
   specialRulesText = {},
   libraryIndex = [],
+  validationSummary = {},
+  validationCount = 0,
+  contextWindow = 400000,
   task = "",
 }) {
   const casePreview = JSON.stringify(cases.slice(0, 24), null, 2);
@@ -84,23 +87,26 @@ TOOLS
 - write_diagnosis: validate and write the diagnosis JSON.
 
 TOOL BUDGET (hard)
-- <=4 list_games, <=10 read_row, <=10 read_trace, <=10 board_at_step.
+- <=4 list_games, <=16 read_row, <=14 read_trace, <=16 board_at_step.
 - Do NOT read configs/source; the game rules, deck facts and stage context below are authoritative.
 - After the budget, write_diagnosis immediately. Do not scan every step.
 
+CONTEXT WINDOW
+- This session runs with a ${contextWindow}-token context window. You can read many traces without compaction; do not stop early out of context fear.
+
 WORKFLOW (contrast first, not failure-only)
 1. list_games; the case index mixes traceable cases (trace_lines>0 or views>0) with outcome-only cases (trace_lines=0). Use the full index and per-stage stats for prevalence; never call read_trace on an outcome-only case.
-2. For each chosen stage, identify the traceable cases. If there are <=10, read ALL of them (rows and traces); otherwise read up to 5 losing + 5 3★ (10 traces). For each losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
+2. For each chosen stage, identify the traceable training cases. Read at least MORE THAN HALF of them with read_trace (for 20 traces that means >=11) and mix failures with 3★ games. For each losing game, call board_at_step at 2-3 decisive steps; one step MUST be AFTER the action you suspect, so the actual death/outcome is visible. If views_available is false, use read_trace for the same purpose.
 3. Write a winning_line for each stage: the 3★ seed/step, the quoted action, what it did, and the condition that distinguishes it from the failure at the analogous step. If no 3★ game exists, say so in open_questions; do not invent one.
 4. Candidate directions must preserve the winning_line. Do not propose a blanket rule that would forbid the 3★ action; say which condition separates the winning trade from the losing one.
-5. write_diagnosis by turn 20, then answer with the same JSON.
+5. write_diagnosis by turn 30, then answer with the same JSON.
 
 EVIDENCE RULES
 - stage/seed/step must come from the tools. step is the 0-based index you passed to board_at_step, or the 0-based offset used in read_trace when views are unavailable.
 - quote is 4-240 chars copied verbatim from read_trace output or board_at_step's chosen/legal label. The validator rejects a quote that is not a substring.
 - observation is 10-300 chars and concrete: explain the action/HP/dice fact. No invented cards/HP.
 - Do not put skill ids or full skill text in the diagnosis; candidate_directions are short hints for phase 2.
-- If views_available is true, board_at_step works for every recorded decision (0..n_views-1); do not claim the exact board is unavailable or ask for a rerun.
+- If a case index row has views>0, board_at_step works for 0..views-1 decisions; do not claim its exact board is unavailable. For rows with views=0, use read_trace (the global views_available flag only means at least one row has views).
 - If views_available is false, use read_trace and say exact board is unavailable; recommend rerunning with --trace-views. Do not pretend a view exists.
 
 OUTPUT (write_diagnosis)
@@ -115,6 +121,8 @@ ${gameRules}
 
 Stage summary (n / 3★ / failures):
 ${JSON.stringify(perStage, null, 2)}
+Previous fixed-seed validation results (AGGREGATE ONLY; traces and per-seed outcomes are withheld; do not cite any validation seed/step as evidence):
+${JSON.stringify({ n: validationCount, per_stage: validationSummary }, null, 2)}
 Stage objectives (type + text):
 ${JSON.stringify(stageObjectives, null, 2)}
 Stage context (deck slug/notes, actual deck facts, special rules):
@@ -141,10 +149,13 @@ export function proposePrompt({
   specialRulesText = {},
   perStage = {},
   cases = [],
+  validationSummary = {},
+  validationCount = 0,
+  contextWindow = 400000,
 }) {
   const casePreview = JSON.stringify(cases.slice(0, 24), null, 2);
   const system = `You are the skill writer for a GITCG skill self-evolution round.
-You receive a validated diagnosis from phase 1. Do NOT explore, do not run experiments, and do not re-read raw rows. You have the same fixed game rules, deck facts, special rules, stage stats, case index, and existing skills as phase 1; use them.
+You receive a validated diagnosis from phase 1. Do NOT explore, do not run experiments, and do not re-read raw rows. You have the same fixed game rules, deck facts, special rules, stage stats, case index, previous-round validation aggregates (no traces/per-seed outcomes) and existing skills as phase 1; use them. This session runs with a ${contextWindow}-token context window.
 
 MACHINE VALIDATION (write_proposal enforces it; a violation returns the exact issue list)
 - skill_id: unique, 3-64 chars of [a-z0-9_], not an existing library id unless replaces equals it.
@@ -172,6 +183,8 @@ ${gameRules}
 
 Stage summary (n / 3★ / failures):
 ${JSON.stringify(perStage, null, 2)}
+Previous fixed-seed validation results (AGGREGATE ONLY; traces and per-seed outcomes are withheld, so never cite a validation seed/step/quote as evidence):
+${JSON.stringify({ n: validationCount, per_stage: validationSummary }, null, 2)}
 Stage context (deck slug/notes, actual deck facts, special rules):
 ${JSON.stringify({ stage_decks: stageDecks, deck_facts: deckFacts, special_rules: specialRules, special_rules_text: specialRulesText }, null, 2)}
 Stage objectives (type + text; objective_types must use the type keys):

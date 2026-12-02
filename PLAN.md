@@ -29,6 +29,7 @@
 | D19 | 2026-11-29 | 库版本准入只走 `scripts/skill_gate.py`（`skillloop/admission.py`）：两臂从 `history/v{n}.json` 物化、各自重规划 loadout、**顺序**执行；判定=网格完整 + 按关配对 `CI_low > 0`；结论写 `admission.json`，拒绝即回滚；CI 跑 `--verify` | 人工拼两个 run 无法防止「用未过门禁的版本」「错配 loadout」「端点失效导致 0 用量」；`failures/005`（改写退化）需要机器可执行的门禁 |
 | D20 | 2026-11-29 | 多轮自进化：评测块固定 seeds 6–10；每轮换新训练块（11–15、16–20、…）避免「训练块已学会、无新失败」；同一时刻 LLM 并发 ≤2；本轮总预算 $5，逐轮记账 | 固定 1–5 时 v6 已 76%，第二轮无新信号（`failures/005`）；新训练块与固定评测块分离，既不污染评测又可持续获得失败样本 |
 | D21 | 2026-12-03 | Qoder 接入：对局走 Agent SDK daemon（`effort=none`、并发 8、每请求独立 system、`tools:[]`）；抽取走同一 bridge（`effort=high`）；自进化分析走 SDK agent + workspace-only MCP（只读仓库/脚本化 `npc.eval`/提案）；npm 与 CN CLI 只在 `tools/qoder/`，PAT 从 research 区域复制到 `.secrets/qoder_pat` | Qoder 无 `temperature`、只返回 credits，旧端点数字不可配对；gate/入库规则不变。实测 2 局 38 次调用 0 错误、8 并发 2.76 s、`gitcg_run` 真实实验 exit 0；见 `reports/qoder_integration_20261203.md` |
+| D22 | 2026-12-03 | Qoder 自进化改为**固定 20 训练 seeds（11–30）+ 固定 50 验证 seeds（41–90）× N 轮**：每轮训练用当前库重跑 `--trace --trace-views`；验证只把上一轮 50-seed **聚合**（n/3★率/objective failures）喂给下一轮，逐 seed outcome 和 trace 都不进 agent；`read_trace` 去重后至少覆盖训练集一半以上（20→11）；agent 显式 `--context-window 400000` | 10-trace v5 的 10 局训练只有 3 个 3★，且验证/最终评测混在一起；$15 提案的 10 训练/20 验证又过小。固定 20/50 可在同一台机器上做 3 轮迭代，同时把验证信息限制为聚合，避免 v3 的 per-seed outcome leakage。三轮 chefmao 结果：C1 10/50（p=0.2905）、C2 7/50、C3 7/50（最终 p=0.6128），均未采纳；见 `reports/qoder_fixed20_fixed50_3rounds_20261203.md` |
 
 ## 1. 任务定义
 

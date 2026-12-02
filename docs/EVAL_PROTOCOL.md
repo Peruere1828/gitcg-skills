@@ -89,6 +89,29 @@ loadout 规划器不再产出 rule/目标类 pin，历史 loadout 里的 rule pi
   使用评测块，且候选来自训练块、未参考评测块结果。
 - 预算：每轮预计 ≤$1.2（训练 $0.34 + 抽取 ~$0.15 + 门禁 $0.68）；总预算见 `PLAN.md` D20。
 
+### 4.3 固定 20 训练 / 50 验证 × N 轮（2026-12-02 起）
+
+用于 chefmao 的多轮自进化迭代，和 §4.2 的「每轮换训练块」不同：
+
+- **训练块固定 20 seeds（11–30）**，每轮都用当前库重跑 `--trace --trace-views`；
+  同一 seed 的轨迹会因 Qoder 无 `temperature` 翻转，这是训练噪声，不是泄漏。
+- **验证/入库块固定 50 seeds（41–90）**，每轮只跑候选臂（base 行固定复用），
+  用 `scripts.package_gate --alpha 0.025` 判定。
+- **第 N 轮后的 50 seeds 就是最终评测**；验证与最终评测共用同一批种子，
+  因此最终 p 不是独立留出检验，报告必须写明「候选在 R1..R(N-1) 已间接看过
+  这批种子的聚合 3★ 率」。
+- **agent 可见性**：
+  - 训练：20 条 trace 全部可读，`read_trace` 去重后至少覆盖
+    `floor(N/2)+1`（20 条 → 11 条）；
+  - 验证：只给上一轮的**聚合**（`n / 3★ / 3★率 / mean_stars / mean_rounds /
+    objective_failures`）；逐 seed outcome、trace、decision view 都不进 bundle；
+  - `read_trace`/`read_row`/`list_games`/`board_at_step` 只允许训练 rows；
+    `data/gate`、`data/pilot` 对 workspace 工具 deny。
+- **上下文**：agent 显式 `--context-window 400000`；Qoder 的 DeepSeek-Flash
+  目录提供 200K/400K/1M 三档。
+- **预算/并发**：训练 20 局 + 验证 50 局 + agent 3 轮，8 workers；一次
+  50-seed 验证实测 14–15 min、约 100 credits。
+
 ### 4.1 执行入口：`scripts/skill_gate.py`
 
 规则由代码执行，不靠人工拼两个 run（实现 `skillloop/admission.py`）：
