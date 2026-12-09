@@ -184,10 +184,36 @@ DeepSeek 上“有技能关 +15pp / 无技能关 −2.5pp”的剂量-反应在 
 → **净效应 +1.6pp 是“timmie +6、liusu +3、lan +2”与“marjorie −5、chefmao −3、
 timaeus −2、wagner −2”相抵的结果**；同一库在不同 provider 上连符号都不稳定。
 
-### 4.3 `placebo` / `static` / `effort=low`（运行中，待填）
+### 4.3 `placebo` 内容消融（12 个有 stage_specific 的关 × seeds 201–208，96 局）
 
-`placebo`（12 个有 stage_specific 的关 × seeds 201–208，96 局）于 20:21 启动；
-之后跑 chefmao 的 `effort=low` 对照（empty vs dynamic，seeds 201–220）。
+placebo 保留全部 skill id、conditions、layer 和总文本预算，只把 stage_specific 的
+`skill_name`+`description` 跨关交换（`scripts/build_placebo_library.py`）。
+
+同一批 96 个 `(stage, seed)` 上的三臂：
+
+| 臂 | 3★ | 率 | Wilson 95% | 平均星 | 目标完成 |
+|---|---:|---:|---|---:|---:|
+| `llm_empty` | 44/96 | 45.8% | 36.2–55.7% | 2.208 | 73.6% |
+| `dynamic`（正确文本） | 46/96 | 47.9% | 38.2–57.8% | 2.208 | 73.6% |
+| `placebo`（错配文本） | 43/96 | 44.8% | 35.2–54.7% | 2.062 | 68.8% |
+
+配对：
+
+| 比较 | n | A→B | Δ | d10 | d01 | p(单侧) | p(双侧) | 平均星Δ | 目标完成Δ |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| empty → placebo | 96 | 44→43 | −1.0pp | 15 | 14 | 0.644 | 1.0 | −0.146 | −4.9pp |
+| dynamic → placebo | 96 | 46→43 | −3.1pp | 20 | 17 | 0.744 | 0.743 | −0.146 | −4.9pp |
+
+- 最初 18 局的 placebo 差是 −15.8pp（empty）/−27.8pp（dynamic）；扩到 96 局后
+  缩小到 −1.0pp/−3.1pp，3★ 差异不显著。**小样本的“内容有效”信号同样是噪声。**
+- 平均星与目标完成上，错配文本比正确文本低约 0.15 星 / 4.9pp；方向一致但幅度小，
+  不足以让正确文本超过空库（三臂 3★ 在 44.8–47.9% 之间，Wilson 区间全部重叠）。
+- 结论：**文本不是完全惰性（错配略差），但正确学习文本也没有把 Qoder 拉出空库水平。**
+  这排除了“只是多了一段 prompt”的解释，同时否定了“正确内容有净正效应”。
+
+### 4.4 `effort=low` 天花板对照（chefmao，seeds 201–220）
+
+（运行中：empty vs dynamic，20 对；用于检验强推理下技能库是否还有边际价值。）
 
 ## 5. 归因与消融
 
@@ -210,8 +236,10 @@ timaeus −2、wagner −2”相抵的结果**；同一库在不同 provider 上
 
 - **Provider × 技能文本的交互**：Qoder empty 已经 61.5%，且目标画像不同
   （`defeated_less_than` 70% vs DeepSeek 56%，`win_within_rounds` 70% vs 79%）。
-  Qoder 行里 stage_specific 被引用 308 次、strategy 540 次——文本确实进入决策，
-  但没有带来边际改善。**“被引用”不等于“有用”**。
+  Qoder 行里 stage_specific 被引用 308 次、strategy 540 次——文本确实进入决策。
+  内容消融显示错配文本比正确文本低 2.1pp 3★ / 0.15 星，说明文本**不是完全惰性**；
+  但正确文本对空库只有 +2.1pp（96 局，不显著），**“被引用”和“略优于错文本”
+  都不等于“净正效应”**。
 - **候选生成是整包长文本原地改写**：160–661 字符，与旧文本 bigram 重叠 0.05–0.21；
   没有逐条证据，替换会丢掉旧文本的有效分支（v7 的 −8.75pp 是实证）。
 - **门禁功效不足**：50 seeds 对 +10pp 的功效约 0.2；最佳候选扩到 100 seeds 后
@@ -250,6 +278,12 @@ bash scripts/run_ablation.sh          # 16 关 x seeds 201-212: empty, dynamic, 
 bash scripts/run_ablation_low.sh      # chefmao seeds 201-220, effort=low: empty vs dynamic
 ```
 
-- 成本（Qoder `effort=none`）：实测约 1.1–1.3 credits/局；四臂 192 局/臂约 900–1000 credits。
-- 低 effort 臂：约 10–20 credits/局、~9 min/局（与 2026-12-02 的 1149.8 credits/50 局一致）。
+- 成本（Qoder `effort=none`）：`llm_empty` 213.2 credits / 192 局 = **1.11/局**；
+  `dynamic` 178.7 / 192 = **0.93/局**；`placebo` 96.6 / 96 = **1.01/局**；
+  三臂合计 **488.5 credits**。实际 wall time：empty 1.4 h、dynamic 1.5 h、placebo 0.85 h。
+- 低 effort 臂：约 10–20 credits/局、~9 min/局（与 2026-12-02 的 1149.8 credits/50 局一致）；
+  本次只跑 chefmao 20 seeds × 2 臂，预计 ~40–60 min。
+- **credits 不是本次的绑定约束**：三臂只花 ~490 credits；真正的约束是 Qoder 的
+  单请求延迟（~9 s）和每局 20–30 次调用。要把 +5pp 的效应检到 80% 功效，
+  需要 ~600–800 局/臂，wall time 约 6–8 h，而不是 credits。
 - 生成物 `data/skills/dyn_v6_placebo/` 由 `scripts/build_placebo_library.py` 重建，已 gitignore。
