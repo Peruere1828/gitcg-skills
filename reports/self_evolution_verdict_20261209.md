@@ -1,7 +1,8 @@
 # 自进化对七圣召唤（PvE）是正还是负？——四臂技能库消融
 
 - 日期：2026-12-09
-- **状态：Qoder 四臂运行中；本文件的“先验证据/设计/迭代轮次”已定稿，第 4 节结果待填。**
+- **状态：主实验（`llm_empty` vs `dynamic`，各 192 局）已完成并定稿；`placebo` 与
+  `effort=low` 的补充消融运行中，完成后更新 4.3。**
 - 模型：Qoder `DeepSeek-Flash`，对局 `effort=none`，8 workers，`temperature_control=false`
 - 关卡：16 关；seeds 201–212（12 seeds/关，fresh，未用于任何训练/验证）
 - 臂：`llm_empty`（无库）、`dynamic`（dyn_v4 v6：3 条学习 stage_specific + 2 条 strategy）、
@@ -141,11 +142,93 @@
 （DeepSeek 56%），但 `win_within_rounds` 只有 70%（DeepSeek 79%）。因此如果学习技能
 仍有效，Qoder 上的空间更可能在**速度**而不是保命。
 
-### 4.2 `dynamic` / `placebo` / `static`（运行中，待填）
+### 4.2 `dynamic`（dyn_v4 v6，学习技能）vs `llm_empty`，n=192 配对
 
-`dynamic` 于 18:51 启动；完成后依次跑 `placebo`、`static`。
+| 臂 | 3★ | 率 | Wilson 95% | 平均星 | 目标完成 | win | `defeated_less_than` | 回合 | credits |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| `llm_empty` | 118/192 | 61.5% | 54.4–68.1% | 2.359 | 80.6% | 163 | 42/60 | 4.59 | 213.2 |
+| `dynamic` | 121/192 | 63.0% | 56.0–69.5% | 2.375 | 81.2% | 160 | 41/60 | 4.55 | 178.7 |
 
-## 5. 归因与消融（待填）
+- 配对 Δ = **+1.6pp**；d10=25 / d01=28；精确 McNemar 单侧 **p=0.392**、双侧 **p=0.784**；
+  分关 t-CI **[−9.7pp, +12.8pp]**；非配对两比例 p=0.752。
+- 平均星 Δ=+0.016、目标完成 Δ=+0.006；无任何指标达到显著。
+- `dynamic` 行共引用 **308 次 stage_specific + 540 次 strategy**（192 局），
+  说明技能文本确实被模型引用；引用不等于收益。
+- 与 DeepSeek v13 的 +10.6pp（p=0.003）**方向相同、幅度归零**。
+
+按是否注入 stage_specific 拆分：
+
+| 子集 | 关数 | n | empty | dynamic | Δ | 单侧 p |
+|---|---:|---:|---:|---:|---:|---:|
+| 有 stage_specific | 12 | 144 | 73/144 | 74/144 | **+0.7pp** | 1.0 |
+| 无 stage_specific | 4 | 48 | 45/48 | 47/48 | +4.2pp | 0.31 |
+
+DeepSeek 上“有技能关 +15pp / 无技能关 −2.5pp”的剂量-反应在 Qoder 上**消失**：
+有技能关只有 +0.7pp，反而无技能关 +4.2pp（不显著）。
+
+逐关（按 Δ 排序）：
+
+| 关 | n | empty | dynamic | Δ | 平均星 |
+|---|---:|---:|---:|---:|---|
+| marjorie | 12 | 11 | 6 | **−5** | 2.92→2.25 |
+| chefmao | 12 | 5 | 2 | **−3** | 2.00→1.83 |
+| timaeus | 12 | 3 | 1 | −2 | 2.08→1.50 |
+| wagner | 12 | 11 | 9 | −2 | 2.92→2.75 |
+| irontonguetian | 12 | 8 | 7 | −1 | 2.58→2.42 |
+| blanche / jifang / patton | 12 | — | — | 0 | — |
+| buyun / ellin / shitou / swan / uncletian | 12 | — | — | +1 | — |
+| lan | 12 | 5 | 7 | +2 | 1.75→2.17 |
+| liusu | 12 | 9 | 12 | +3 | 2.67→3.00 |
+| timmie | 12 | 3 | 9 | **+6** | 2.25→2.75 |
+
+→ **净效应 +1.6pp 是“timmie +6、liusu +3、lan +2”与“marjorie −5、chefmao −3、
+timaeus −2、wagner −2”相抵的结果**；同一库在不同 provider 上连符号都不稳定。
+
+### 4.3 `placebo` / `static` / `effort=low`（运行中，待填）
+
+`placebo`（12 个有 stage_specific 的关 × seeds 201–208，96 局）于 20:21 启动；
+之后跑 chefmao 的 `effort=low` 对照（empty vs dynamic，seeds 201–220）。
+
+## 5. 归因与消融
+
+### 5.1 主结论：自进化不是正面结果
+
+1. **已入库的 v6 在 Qoder `effort=none` 上没有可测收益**：+1.6pp，p=0.39/0.78，
+   95% CI [−9.7, +12.8]；有学习技能的 12 关只有 +0.7pp（p=1.0）。
+   DeepSeek 上的 +10.6pp / 有技能关 +15pp **不能跨 provider 复现**。
+2. **迭代自进化没有产出**：11 个 Qoder 包 0 采纳；DeepSeek 4 轮 campaign 也 0 采纳；
+   最佳 +10pp（50 seeds）在 100 seeds 上回落到 +1pp。
+3. **净效应是正负相抵**：`timmie +6`、`liusu +3`、`lan +2` 被 `marjorie −5`、
+   `chefmao −3`、`timaeus −2`、`wagner −2` 抵消。同一份技能文本在 DeepSeek 上
+   帮 `chefmao`（+3），在 Qoder 上害 `chefmao`（−3）。
+4. **手写 strategy 层无正证据**：DeepSeek 上 static 比 empty 低 8.1pp；
+   Qoder static 待测（预期不优于 empty）。
+5. **强推理下没有 headroom**：同一 v6 库在 chefmao `effort=low` 已 47/50；
+   自进化要继续加分，只能瞄准少数仍有空间的关，而不是整库改写。
+
+### 5.2 为什么会这样（与消融对应）
+
+- **Provider × 技能文本的交互**：Qoder empty 已经 61.5%，且目标画像不同
+  （`defeated_less_than` 70% vs DeepSeek 56%，`win_within_rounds` 70% vs 79%）。
+  Qoder 行里 stage_specific 被引用 308 次、strategy 540 次——文本确实进入决策，
+  但没有带来边际改善。**“被引用”不等于“有用”**。
+- **候选生成是整包长文本原地改写**：160–661 字符，与旧文本 bigram 重叠 0.05–0.21；
+  没有逐条证据，替换会丢掉旧文本的有效分支（v7 的 −8.75pp 是实证）。
+- **门禁功效不足**：50 seeds 对 +10pp 的功效约 0.2；最佳候选扩到 100 seeds 后
+  信号消失。拒绝本身不是“有害”，但也不能证明“有效”。
+- **Qoder 无 temperature**：同 seed 3★ 翻转约 25%，seed 配对只对齐洗牌；
+  小样本配对检验的有效性进一步下降。
+- **天花板**：强推理（low）下 47/50，技能库的边际价值被模型自身能力覆盖。
+
+### 5.3 什么条件下自进化可能转正
+
+- 按 provider 分别建库、分别验证；不要把 DeepSeek 的库直接迁移到 Qoder。
+- 逐技能、增量门禁（`CI_low > 0`），每臂 ≥100–250 seeds，预注册 + Holm；
+  不做整包长文本改写。
+- 只对仍有 headroom 的关进化（本次 Qoder 上 `timmie`/`liusu`/`lan`/`shitou`/
+  `uncletian`/`buyun` 仍有空间；`marjorie`/`wagner`/`jifang`/`patton` 已近饱和）。
+- 把 `effort=low` 当强基线：自进化的目标应是“用 `none` 达到 `low` 的分数”，
+  而不是在 `low` 已经 47/50 时继续加技能。
 
 ## 6. 成本与复现
 

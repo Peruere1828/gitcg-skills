@@ -1,0 +1,251 @@
+{
+  "summaries": {
+    "llm_empty": {
+      "arm": "llm_empty",
+      "n": 192,
+      "three_star": 118,
+      "rate": 0.6146,
+      "wilson95": [
+        0.5441,
+        0.6805
+      ],
+      "mean_stars": 2.3594,
+      "objective_completion": 0.8064,
+      "wins": 163,
+      "defeated_lt": 42,
+      "mean_rounds": 4.589,
+      "llm_errors": 0,
+      "credits": 213.17,
+      "credits_per_game": 1.11,
+      "games_citing_stage_skill": 0,
+      "stage_skill_citations": 0,
+      "strategy_citations": 0
+    },
+    "dynamic": {
+      "arm": "dynamic",
+      "n": 192,
+      "three_star": 121,
+      "rate": 0.6302,
+      "wilson95": [
+        0.56,
+        0.6953
+      ],
+      "mean_stars": 2.375,
+      "objective_completion": 0.8125,
+      "wins": 160,
+      "defeated_lt": 41,
+      "mean_rounds": 4.547,
+      "llm_errors": 1,
+      "credits": 178.72,
+      "credits_per_game": 0.931,
+      "games_citing_stage_skill": 144,
+      "stage_skill_citations": 308,
+      "strategy_citations": 540
+    }
+  },
+  "comparisons": [
+    {
+      "a": "llm_empty",
+      "b": "dynamic",
+      "paired": {
+        "mean_delta": 0.0156,
+        "ci_low": -0.0969,
+        "ci_high": 0.1282,
+        "n_stages": 16,
+        "n_pairs": 192,
+        "dropped_pairs": 0,
+        "accept": false,
+        "per_stage": [
+          {
+            "stage": "blanche",
+            "n": 12,
+            "rate_a": 0.3333,
+            "rate_b": 0.3333,
+            "delta": 0.0
+          },
+          {
+            "stage": "buyun",
+            "n": 12,
+            "rate_a": 0.3333,
+            "rate_b": 0.4167,
+            "delta": 0.0833
+          },
+          {
+            "stage": "chefmao",
+            "n": 12,
+            "rate_a": 0.4167,
+            "rate_b": 0.1667,
+            "delta": -0.25
+          },
+          {
+            "stage": "ellin",
+            "n": 12,
+            "rate_a": 0.8333,
+            "rate_b": 0.9167,
+            "delta": 0.0833
+          },
+          {
+            "stage": "irontonguetian",
+            "n": 12,
+            "rate_a": 0.6667,
+            "rate_b": 0.5833,
+            "delta": -0.0833
+          },
+          {
+            "stage": "jifang",
+            "n": 12,
+            "rate_a": 1.0,
+            "rate_b": 1.0,
+            "delta": 0.0
+          },
+          {
+            "stage": "lan",
+            "n": 12,
+            "rate_a": 0.4167,
+            "rate_b": 0.5833,
+            "delta": 0.1667
+          },
+          {
+            "stage": "liusu",
+            "n": 12,
+            "rate_a": 0.75,
+            "rate_b": 1.0,
+            "delta": 0.25
+          },
+          {
+            "stage": "marjorie",
+            "n": 12,
+            "rate_a": 0.9167,
+            "rate_b": 0.5,
+            "delta": -0.4167
+          },
+          {
+            "stage": "patton",
+            "n": 12,
+            "rate_a": 1.0,
+            "rate_b": 1.0,
+            "delta": 0.0
+          },
+          {
+            "stage": "shitou",
+            "n": 12,
+            "rate_a": 0.4167,
+            "rate_b": 0.5,
+            "delta": 0.0833
+          },
+          {
+            "stage": "swan",
+            "n": 12,
+            "rate_a": 0.9167,
+            "rate_b": 1.0,
+            "delta": 0.0833
+          },
+          {
+            "stage": "timaeus",
+            "n": 12,
+            "rate_a": 0.25,
+            "rate_b": 0.0833,
+            "delta": -0.1667
+          },
+          {
+            "stage": "timmie",
+            "n": 12,
+            "rate_a": 0.25,
+            "rate_b": 0.75,
+            "delta": 0.5
+          },
+          {
+            "stage": "uncletian",
+            "n": 12,
+            "rate_a": 0.4167,
+            "rate_b": 0.5,
+            "delta": 0.0833
+          },
+          {
+            "stage": "wagner",
+            "n": 12,
+            "rate_a": 0.9167,
+            "rate_b": 0.75,
+            "delta": -0.1667
+          }
+        ]
+      },
+      "mcnemar_pooled": {
+        "stage": "blanche",
+        "n": 192,
+        "wins_a": 118,
+        "wins_b": 121,
+        "d10": 25,
+        "d01": 28,
+        "delta": 0.0156,
+        "p_one_sided": 0.391923,
+        "p_two_sided": 0.783846
+      },
+      "mean_stars_delta": 0.0156,
+      "objective_completion_delta": 0.0061,
+      "n_pairs": 192,
+      "unpaired": {
+        "n_a": 192,
+        "n_b": 192,
+        "rate_a": 0.6146,
+        "rate_b": 0.6302,
+        "delta": 0.0156,
+        "z": 0.316,
+        "p_two_sided": 0.752159
+      }
+    }
+  ],
+  "stage_split": {
+    "reference": "dynamic",
+    "with_stage_specific": [
+      "blanche",
+      "buyun",
+      "chefmao",
+      "irontonguetian",
+      "lan",
+      "liusu",
+      "marjorie",
+      "shitou",
+      "timaeus",
+      "timmie",
+      "uncletian",
+      "wagner"
+    ],
+    "without_stage_specific": [
+      "ellin",
+      "jifang",
+      "patton",
+      "swan"
+    ],
+    "comparisons": [
+      {
+        "a": "llm_empty",
+        "b": "dynamic",
+        "subset": "with_stage_specific",
+        "stage": "blanche",
+        "n": 144,
+        "wins_a": 73,
+        "wins_b": 74,
+        "d10": 24,
+        "d01": 25,
+        "delta": 0.0069,
+        "p_one_sided": 0.5,
+        "p_two_sided": 1.0
+      },
+      {
+        "a": "llm_empty",
+        "b": "dynamic",
+        "subset": "without_stage_specific",
+        "stage": "ellin",
+        "n": 48,
+        "wins_a": 45,
+        "wins_b": 47,
+        "d10": 1,
+        "d01": 3,
+        "delta": 0.0417,
+        "p_one_sided": 0.3125,
+        "p_two_sided": 0.625
+      }
+    ]
+  }
+}
