@@ -1,0 +1,16 @@
+v13 deepseek seeds 1-10 (n=160), stage_specific split by dyn injected_skills
+
+ with_ss ['blanche', 'buyun', 'chefmao', 'irontonguetian', 'lan', 'liusu', 'marjorie', 'shitou', 'timaeus', 'timmie', 'uncletian', 'wagner']
+ empty vs static (120, 65, 54, 19, 8, 0.9904213547706604)
+ empty vs dyn    (120, 65, 83, 8, 26, 0.0014675278216600418)
+ static vs dyn   (120, 54, 83, 6, 35, 2.436799150018487e-06)
+
+ without_ss ['ellin', 'jifang', 'patton', 'swan']
+ empty vs static (40, 29, 27, 2, 0, 1.0)
+ empty vs dyn    (40, 29, 28, 1, 0, 1.0)
+ static vs dyn   (40, 27, 28, 0, 1, 0.5)
+
+ all ['blanche', 'buyun', 'chefmao', 'ellin', 'irontonguetian', 'jifang', 'lan', 'liusu', 'marjorie', 'patton', 'shitou', 'swan', 'timaeus', 'timmie', 'uncletian', 'wagner']
+ empty vs static (160, 94, 81, 21, 8, 0.995934970676899)
+ empty vs dyn    (160, 94, 111, 9, 26, 0.0029940602835267782)
+ static vs dyn   (160, 81, 111, 6, 36, 1.4144388842396438e-06)
