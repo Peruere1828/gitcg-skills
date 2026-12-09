@@ -32,6 +32,9 @@
 | 抽取候选走 `skillloop/proposal.py` | 重复 id 拒绝、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；结构化抽取与 Qoder 共用同一套语义规则 |
 | Qoder 包级检验不能只做单次 seed 配对 | 无 `temperature`，同 seed 重跑会翻转 ~25% 的 3★（chefmao 41–80：candidate 12/40→7/40，11 个 seed 翻转）；100 seeds 只对 ≥15pp 效应有 ~75% 功效。每臂重复 k 次取平均，或改用非配对检验（`reports/qoder_large_sample_20261203.md`） |
 | 两阶段 agent 喂同一套上下文 | phase 1 只看 stage slug/notes、phase 2 只看 diagnosis 会写出与牌组/规则脱节的技能；两阶段都注入 `GAME_RULES_V2` + `deck_facts` + `special_rules_text` + 库内技能正文，phase 2 还要 per-stage 统计/case 索引（`reports/qoder_agent_contrastive_20261203.md`） |
+| 主指标用 `three_star`，不用 `stars==3` | `three_star` = 达成全部目标；`swan` 只有 2 个目标，2 星即达标。v13 的四臂分析若用 `stars==3` 会每臂少算 9 局 |
+| 库的效应按 provider 分别验证，不跨 provider 迁移/配对 | DeepSeek v13 的 +10.6pp（p=0.003）在 Qoder `none` 上只有 +1.6pp（p=0.39/0.78）；Qoder 无 temperature，同 seed 轨迹不锁 |
+| 自进化候选每臂 ≥100–250 seeds；50 seeds 只够检出 ≥15pp | 50 seeds 对 +10pp 的功效约 0.2；最佳 +10pp 候选在 100 seeds 上回落到 +1pp（`reports/self_evolution_verdict_20261209.md`） |
 | 候选必须做 3★ + 失败对照 | 只读失败局会写出「一律保命」的规则；agent 读 2 个 0★ + 2 个 3★（4 条 trace），写 `winning_line`，候选只在「低血 + 敌方仍有 3+ 伤害技能」时防守。chefmao 5 局版 40 seeds 3/40→5/40（p=0.34，未采纳）；140 局语料（10 traced + 130 outcome-only）版 40 seeds 3/40→7/40（p=0.1094，未采纳；3★ 3→7、wins 28→24、deaths 3→7）；10-trace v5 50 seeds 6/50→9/50（p=0.2905；α=0.025/0.05 均拒绝；wins 42→35、deaths 6→9） |
 | 验证 trace 不可见；逐 seed outcome 也不进候选 | 10-trace v5（seeds 11–20）只看训练 trace，50-seed 验证 91–140 clean：p=0.2905；v3 的 140 语料把 41–140 的逐 seed 结局放进 case index，又用 41–80 gate，v3 p=0.1094 可能偏乐观。当前设计只把上一轮 50-seed **聚合**（n/3★率/objective failures）喂给下一轮，逐 seed outcome 和 trace 都不进 agent |
 | 固定 20 训练 / 50 验证 × 3 轮 | seeds 11–30 每轮 `--trace --trace-views`；seeds 41–90 固定验证/最终评测。R1 3★ 3/20→C1 10/50（p=0.2905），R2 1/20→C2 7/50（p=0.6128），R3 2/20→C3 7/50（最终 p=0.6128）；三轮都未过 α=0.025/0.05。R1 的 +6pp 没保留到最终 |

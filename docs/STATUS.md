@@ -144,6 +144,7 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | 项 | 状态 |
 |---|---|
 | 接入 | `tools/qoder/bridge.mjs`：Agent SDK daemon，OpenAI 兼容，只绑 `127.0.0.1:8791`；`tools/qoder/cli-bridge.mjs` 是官方 CLI 兜底（8792） |
+| **四臂库消融（2026-12-09）** | Qoder `none`，16 关 × seeds 201–212：`llm_empty` 118/192（61.5%）vs `dynamic` v6 121/192（63.0%），Δ=+1.6pp，精确 McNemar p=0.392/0.784，分关 t-CI [−9.7pp,+12.8pp]；有 stage_specific 的 12 关只有 +0.7pp（73→74，p=1.0）。DeepSeek v13 的 +10.6pp / 有技能关 +15pp **不跨 provider 复现**；分关 timmie +6、liusu +3、lan +2 vs marjorie −5、chefmao −3、timaeus −2、wagner −2。→ 自进化作为一般结论**不是正面结果**；见 [`../reports/self_evolution_verdict_20261209.md`](../reports/self_evolution_verdict_20261209.md) |
 | 对局 | `effort=none`，桥并发 8；timmie seeds 11–12，`--workers 8`：38 calls、0 errors、30.9 s、5.977 credits、3★ 1/2 |
 | 吞吐 | 同配置 seeds 1–13（13 局）：244 calls、1 次解析回落、5/13 3★、80.4 s、30.2 credits；**同一 seed 的 3★ 会变**（无 temperature） |
 | 抽取 | 同一 bridge，`effort=high`；timmie 1 call → 2 candidates，4.10 credits |
@@ -240,13 +241,21 @@ GITCG_LLM_BUDGET_USD=... "$PY" -m skillloop.run --group static \
    目前一次门禁决定整版（12 条改写 + 2 条新增一起过），所以一条坏改写会连累
    一批好改写；下一步对候选逐条做配对 A/B，只保留 `CI_low>0` 的改动，
    同一 `replaces` 冲突时拒绝后者。
-3. `reasoning=none` vs `low` 对照（旧结论作废，必须重测）。
+3. ~~`reasoning=none` vs `low` 对照~~：chefmao 已完成（v6，seeds 41–90），
+   `none` 7/50 → `low` 47/50（+80pp，McNemar p=9.78e-12，CI [+67.6,+92.4]pp），
+   代价约 10× credits / 10× wall time；仍需跨关复测（2026-12-09 起用
+   chefmao seeds 201–220 做 empty vs dynamic 的低 effort 消融）。
 4. 按 50 seeds/关、4–6 workers 跑配对；门控按 `EVAL_PROTOCOL.md §4`。
 5. 任何 prompt 改动：重采两份样本（`reports/prompts/`），并记录 `prompt_version`。
 6. Qoder 接入已完成（§4.2）：对局 `effort=none`、抽取/分析 `high`、并发 8。
    chefmao 100-seed 已完成并拒绝（13/100 vs 14/100，p=0.5）；timmie/blanche 暂停。
    后续 Qoder 包级检验需每臂重跑或改用非配对检验（无 `temperature`，seed 不锁定轨迹）；
    Qoder run 必须单独口径，不与旧端点数字配对。
+7. **自进化判定（2026-12-09）**：四臂库消融显示已入库 v6 在 Qoder 上净效应
+   +1.6pp（p=0.39/0.78），有 stage_specific 的关 +0.7pp；DeepSeek 的 +10.6pp 不跨
+   provider 复现；11 个 Qoder 包 0 采纳。**自进化作为一般结论不是正面结果**。
+   下一步只在仍有 headroom 的关、按 provider 分别建库，并做**逐技能增量门禁**
+   （每臂 ≥100–250 seeds，预注册 + Holm），不再整包长文本改写。
 
 ## 9. 历史
 
