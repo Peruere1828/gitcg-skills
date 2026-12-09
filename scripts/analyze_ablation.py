@@ -118,9 +118,28 @@ def subset_mcnemar(a_rows, b_rows, stages):
     return paired_mcnemar(a, b)
 
 
+def _two_proportion(a_rows, b_rows):
+    """Unpaired two-proportion z test (Qoder has no temperature; seeds do not
+    lock trajectories, so the paired test is not the only honest view)."""
+    a, b = _valid(a_rows), _valid(b_rows)
+    na, nb = len(a), len(b)
+    ka = sum(1 for r in a if r.get("three_star"))
+    kb = sum(1 for r in b if r.get("three_star"))
+    if not na or not nb:
+        return None
+    p1, p2 = ka / na, kb / nb
+    pool = (ka + kb) / (na + nb)
+    se = math.sqrt(pool * (1 - pool) * (1 / na + 1 / nb))
+    z = (p2 - p1) / se if se else 0.0
+    p = math.erfc(abs(z) / math.sqrt(2))
+    return {"n_a": na, "n_b": nb, "rate_a": round(p1, 4), "rate_b": round(p2, 4),
+            "delta": round(p2 - p1, 4), "z": round(z, 3), "p_two_sided": round(p, 6)}
+
+
 def compare(a_name, a_rows, b_name, b_rows):
     result = paired_delta(a_rows, b_rows)
     mc = paired_mcnemar(a_rows, b_rows)
+    unpaired = _two_proportion(a_rows, b_rows)
     # paired ordinal/continuous deltas (mean of per-pair differences)
     ia, ib = _index(a_rows, "stars"), _index(b_rows, "stars")
     keys = sorted(set(ia) & set(ib))
@@ -141,6 +160,7 @@ def compare(a_name, a_rows, b_name, b_rows):
         "mean_stars_delta": round(sum(ds) / len(ds), 4) if ds else None,
         "objective_completion_delta": round(sum(dobj) / len(dobj), 4) if dobj else None,
         "n_pairs": len(keys),
+        "unpaired": unpaired,
     }
 
 
@@ -170,6 +190,7 @@ def main(argv=None):
         for skill in lib.get("skills") or []:
             layers.setdefault(skill["skill_id"], skill.get("layer"))
     pairs = [tuple(x.split(":", 1)) for x in args.pairs.split(",") if x.strip()]
+    pairs = [(a, b) for a, b in pairs if a in arms and b in arms]
 
     summaries = {name: summarize(name, rows, layers) for name, rows in arms.items()}
     comparisons = [compare(a, arms[a], b, arms[b]) for a, b in pairs]
@@ -209,14 +230,16 @@ def main(argv=None):
                                              **mc.as_dict()})
 
     lines += ["", "## 配对检验", "",
-              "| 比较 | n | A→B | Δ | d10 | d01 | McNemar p(单侧) | McNemar p(双侧) | 平均星Δ | 目标完成Δ | 分关 t-CI |",
-              "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|"]
+              "| 比较 | n | A→B | Δ | d10 | d01 | McNemar p(单侧) | McNemar p(双侧) | 非配对 Δ | 非配对 p(双侧) | 平均星Δ | 目标完成Δ | 分关 t-CI |",
+              "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
     for c in comparisons:
         p, mc = c["paired"], c["mcnemar_pooled"]
+        up = c.get("unpaired") or {}
         lines.append(
             f"| {c['a']} → {c['b']} | {c['n_pairs']} | "
             f"{mc['wins_a']}→{mc['wins_b']} | {mc['delta']:+.3f} | "
             f"{mc['d10']} | {mc['d01']} | {mc['p_one_sided']:.4g} | {mc['p_two_sided']:.4g} | "
+            f"{up.get('delta', float('nan')):+.3f} | {up.get('p_two_sided', float('nan')):.4g} | "
             f"{c['mean_stars_delta']:+.3f} | {c['objective_completion_delta']:+.3f} | "
             f"[{p['ci_low']:+.3f}, {p['ci_high']:+.3f}] |"
         )

@@ -1,0 +1,9 @@
+v13 DeepSeek seeds 1-10 (n=160) objective completion by arm
+objective                           empty       static      dynamic
+defeated_less_than             28/50=0.56   20/50=0.40   35/50=0.70
+play_equipment_card            15/20=0.75   15/20=0.75   18/20=0.90
+play_event_cards               10/10=1.00   10/10=1.00    9/10=0.90
+trigger_elemental_reactions    40/40=1.00   39/40=0.97   40/40=1.00
+use_elemental_burst            29/30=0.97   29/30=0.97   30/30=1.00
+win                          137/160=0.86 132/160=0.82 145/160=0.91
+win_within_rounds            127/160=0.79 117/160=0.73 137/160=0.86
