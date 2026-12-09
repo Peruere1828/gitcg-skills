@@ -139,7 +139,11 @@ def _two_proportion(a_rows, b_rows):
 def compare(a_name, a_rows, b_name, b_rows):
     result = paired_delta(a_rows, b_rows)
     mc = paired_mcnemar(a_rows, b_rows)
-    unpaired = _two_proportion(a_rows, b_rows)
+    # An unpaired two-proportion test is only interpretable when both arms cover
+    # the same stage mix; otherwise it compares different stage difficulties.
+    stages_a = {r["stage"] for r in _valid(a_rows)}
+    stages_b = {r["stage"] for r in _valid(b_rows)}
+    unpaired = _two_proportion(a_rows, b_rows) if stages_a == stages_b else None
     # paired ordinal/continuous deltas (mean of per-pair differences)
     ia, ib = _index(a_rows, "stars"), _index(b_rows, "stars")
     keys = sorted(set(ia) & set(ib))
@@ -234,12 +238,14 @@ def main(argv=None):
               "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
     for c in comparisons:
         p, mc = c["paired"], c["mcnemar_pooled"]
-        up = c.get("unpaired") or {}
+        up = c.get("unpaired")
+        up_delta = f"{up['delta']:+.3f}" if up else "—"
+        up_p = f"{up['p_two_sided']:.4g}" if up else "—"
         lines.append(
             f"| {c['a']} → {c['b']} | {c['n_pairs']} | "
             f"{mc['wins_a']}→{mc['wins_b']} | {mc['delta']:+.3f} | "
             f"{mc['d10']} | {mc['d01']} | {mc['p_one_sided']:.4g} | {mc['p_two_sided']:.4g} | "
-            f"{up.get('delta', float('nan')):+.3f} | {up.get('p_two_sided', float('nan')):.4g} | "
+            f"{up_delta} | {up_p} | "
             f"{c['mean_stars_delta']:+.3f} | {c['objective_completion_delta']:+.3f} | "
             f"[{p['ci_low']:+.3f}, {p['ci_high']:+.3f}] |"
         )

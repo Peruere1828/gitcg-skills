@@ -1,0 +1,94 @@
+{
+  "summaries": {
+    "llm_empty": {
+      "arm": "llm_empty",
+      "n": 8,
+      "three_star": 8,
+      "rate": 1.0,
+      "wilson95": [
+        0.6756,
+        1.0
+      ],
+      "mean_stars": 3.0,
+      "objective_completion": 1.0,
+      "wins": 8,
+      "defeated_lt": 8,
+      "mean_rounds": 3.875,
+      "llm_errors": 0,
+      "credits": 189.14,
+      "credits_per_game": 23.642,
+      "games_citing_stage_skill": 0,
+      "stage_skill_citations": 0,
+      "strategy_citations": 0
+    },
+    "dynamic": {
+      "arm": "dynamic",
+      "n": 8,
+      "three_star": 8,
+      "rate": 1.0,
+      "wilson95": [
+        0.6756,
+        1.0
+      ],
+      "mean_stars": 3.0,
+      "objective_completion": 1.0,
+      "wins": 8,
+      "defeated_lt": 8,
+      "mean_rounds": 3.625,
+      "llm_errors": 0,
+      "credits": 155.69,
+      "credits_per_game": 19.461,
+      "games_citing_stage_skill": 8,
+      "stage_skill_citations": 24,
+      "strategy_citations": 14
+    }
+  },
+  "comparisons": [
+    {
+      "a": "llm_empty",
+      "b": "dynamic",
+      "paired": {
+        "mean_delta": 0.0,
+        "ci_low": -Infinity,
+        "ci_high": Infinity,
+        "n_stages": 1,
+        "n_pairs": 8,
+        "dropped_pairs": 0,
+        "accept": false,
+        "per_stage": [
+          {
+            "stage": "chefmao",
+            "n": 8,
+            "rate_a": 1.0,
+            "rate_b": 1.0,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mcnemar_pooled": {
+        "stage": "chefmao",
+        "n": 8,
+        "wins_a": 8,
+        "wins_b": 8,
+        "d10": 0,
+        "d01": 0,
+        "delta": 0.0,
+        "p_one_sided": 1.0,
+        "p_two_sided": 1.0
+      },
+      "mean_stars_delta": 0.0,
+      "objective_completion_delta": 0.0,
+      "n_pairs": 8,
+      "unpaired": {
+        "n_a": 8,
+        "n_b": 8,
+        "rate_a": 1.0,
+        "rate_b": 1.0,
+        "delta": 0.0,
+        "z": 0.0,
+        "p_two_sided": 1.0
+      }
+    }
+  ],
+  "stage_split": null
+}

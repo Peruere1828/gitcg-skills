@@ -12,6 +12,8 @@
 |---|---:|---:|---:|---:|---:|
 | DeepSeek v13 | 103/160 | 120/160 | +10.6pp | 0.0030 | +15.0pp |
 | Qoder 2026-12-09 | 118/192 | 121/192 | **+1.6pp** | **0.392/0.784** | **+0.7pp**（p=1.0） |
+| Qoder placebo 96 对 | 44/96 | 46/96 | +2.1pp | 0.74（vs placebo） | 错配文本 43/96 |
+| Qoder `effort=low` 8 对 | 8/8 | 8/8 | 0 | — | 无 headroom |
 
 - Qoder 分关正负相抵：`timmie +6`、`liusu +3`、`lan +2` vs `marjorie −5`、
   `chefmao −3`、`timaeus −2`、`wagner −2`。

@@ -1,13 +1,14 @@
-# 自进化对七圣召唤（PvE）是正还是负？——四臂技能库消融
+# 自进化对七圣召唤（PvE）是正还是负？——三臂库消融 + 内容/推理消融
 
 - 日期：2026-12-09
-- **状态：主实验（`llm_empty` vs `dynamic`，各 192 局）已完成并定稿；`placebo` 与
-  `effort=low` 的补充消融运行中，完成后更新 4.3。**
+- **状态：全部实验完成（主实验 192 对、placebo 96 对、effort=low 8 对）。
+  结论：自进化作为一般结论不是正面结果。**
 - 模型：Qoder `DeepSeek-Flash`，对局 `effort=none`，8 workers，`temperature_control=false`
 - 关卡：16 关；seeds 201–212（12 seeds/关，fresh，未用于任何训练/验证）
 - 臂：`llm_empty`（无库）、`dynamic`（dyn_v4 v6：3 条学习 stage_specific + 2 条 strategy）、
-  `placebo`（同 id/条件/文本总预算，但 stage_specific 的 name+description 跨关交换）、
-  `static`（static_v1 v3：5 条手写 strategy）
+  `placebo`（同 id/条件/文本总预算，但 stage_specific 的 name+description 跨关交换）；
+  `static`（static_v1 v3）本次未重跑，只用 DeepSeek v13 的历史证据（§2），
+  因为本次重点是学习层；`scripts/run_ablation.sh` 仍保留 static 臂可复现。
 - 统计：按 (stage, seed) 配对；pooled 精确 McNemar + 按关 Δ 的 t(15) CI；
   另报平均星、目标完成率、Wilson 区间。Qoder 无 temperature，同 seed 不锁轨迹，
   因此同时报非配对两比例检验。
@@ -109,7 +110,7 @@
 这些原因指向同一个可操作结论：**要验证自进化，必须先有足够大的验证集，并且
 候选应逐条、增量地过门禁；整包长文本改写 + 50 seeds 的组合无法给出正证据。**
 
-## 4. Qoder 四臂结果（2026-12-09）
+## 4. Qoder 结果（2026-12-09）
 
 ### 4.1 `llm_empty`（无库）基线，n=192
 
@@ -211,13 +212,37 @@ placebo 保留全部 skill id、conditions、layer 和总文本预算，只把 s
 - 结论：**文本不是完全惰性（错配略差），但正确学习文本也没有把 Qoder 拉出空库水平。**
   这排除了“只是多了一段 prompt”的解释，同时否定了“正确内容有净正效应”。
 
-### 4.4 `effort=low` 天花板对照（chefmao，seeds 201–220）
+### 4.4 `effort=low` 天花板对照（chefmao）
 
-（运行中：empty vs dynamic，20 对；用于检验强推理下技能库是否还有边际价值。）
+`effort=low` 把决策预算从 64 提到 12288 tokens；同一 `dyn_v4` v6 库在
+seeds 41–90 上已是 47/50（用户 2026-12-02 结果）。本次跑**无库**的同一关：
+
+| 臂 | seeds | 3★ | 平均回合 | win | `win_within` | `defeated<` | credits/局 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `llm_empty`，low | 201–208（8 局） | **8/8 = 100%** | 3.88 | 8/8 | 8/8 | 8/8 | 23.6 |
+| `dynamic` v6，low | 201–208（8 局，同 seeds） | **8/8 = 100%** | 3.62 | 8/8 | 8/8 | 8/8 | 19.5 |
+| `dynamic` v6，low | 41–90（50 局，历史） | 47/50 = 94% | 3.62 | 50/50 | 50/50 | 47/50 | 23.0 |
+
+- 同 seeds 配对：**empty 8/8 vs dynamic 8/8，d10=0 / d01=0**；两者都全三星，
+  平均回合 3.88 vs 3.62（差 0.26 回合，n=8 不足以判定快慢）。
+- 无库的 low 已经在 chefmao 上 8/8；用户带库的 low 是 47/50。两者都在天花板，
+  且**无库并不更差**。8 局 `dynamic` 的 `defeated_less_than` 也是 8/8。
+- 结论：**chefmao 的 47/50 主要是 `effort=low` 的推理预算带来的，不是技能库。**
+  强推理下继续自进化没有 headroom；技能库的边际价值为零。
 
 ## 5. 归因与消融
 
 ### 5.1 主结论：自进化不是正面结果
+
+| 检验 | 结果 | 判定 |
+|---|---|---|
+| `dynamic` vs `empty`（none，n=192） | +1.6pp，McNemar p=0.392/0.784，CI [−9.7,+12.8] | 无正效应 |
+| 有 stage_specific 的 12 关（n=144） | +0.7pp，p=1.0 | 无剂量-反应 |
+| `placebo` vs `empty`（n=96） | −1.0pp，p=1.0；平均星 −0.15 | 错配文本略差 |
+| `placebo` vs `dynamic`（n=96） | −3.1pp，p=0.743；平均星 −0.15 | 内容至多弱效应 |
+| `effort=low` empty vs dynamic（8 对） | 8/8 vs 8/8，d10=0/d01=0 | 无 headroom |
+| 11 个 Qoder 迭代包 | 0 采纳；最佳 +10pp→100 seeds +1pp | 迭代无产出 |
+| DeepSeek v13（n=160） | +10.6pp，p=0.003；有技能关 +15pp | provider-specific |
 
 1. **已入库的 v6 在 Qoder `effort=none` 上没有可测收益**：+1.6pp，p=0.39/0.78，
    95% CI [−9.7, +12.8]；有学习技能的 12 关只有 +0.7pp（p=1.0）。
@@ -228,16 +253,18 @@ placebo 保留全部 skill id、conditions、layer 和总文本预算，只把 s
    `chefmao −3`、`timaeus −2`、`wagner −2` 抵消。同一份技能文本在 DeepSeek 上
    帮 `chefmao`（+3），在 Qoder 上害 `chefmao`（−3）。
 4. **手写 strategy 层无正证据**：DeepSeek 上 static 比 empty 低 8.1pp；
-   Qoder static 待测（预期不优于 empty）。
+   Qoder static 本次未重跑（历史证据已足够；预期不优于 empty）。
 5. **强推理下没有 headroom**：同一 v6 库在 chefmao `effort=low` 已 47/50；
-   自进化要继续加分，只能瞄准少数仍有空间的关，而不是整库改写。
+   更直接的是，**无库**的 `effort=low` 在 chefmao seeds 201–208 上 8/8 全三星
+   （平均 3.88 回合，0 错误）。47/50 主要是推理预算，不是技能库。自进化要继续加分，
+   只能瞄准少数仍有空间的关，而不是整库改写。
 
 ### 5.2 为什么会这样（与消融对应）
 
 - **Provider × 技能文本的交互**：Qoder empty 已经 61.5%，且目标画像不同
   （`defeated_less_than` 70% vs DeepSeek 56%，`win_within_rounds` 70% vs 79%）。
   Qoder 行里 stage_specific 被引用 308 次、strategy 540 次——文本确实进入决策。
-  内容消融显示错配文本比正确文本低 2.1pp 3★ / 0.15 星，说明文本**不是完全惰性**；
+  内容消融显示错配文本比正确文本低 3.1pp 3★ / 0.15 星，说明文本**不是完全惰性**；
   但正确文本对空库只有 +2.1pp（96 局，不显著），**“被引用”和“略优于错文本”
   都不等于“净正效应”**。
 - **候选生成是整包长文本原地改写**：160–661 字符，与旧文本 bigram 重叠 0.05–0.21；
@@ -264,25 +291,38 @@ placebo 保留全部 skill id、conditions、layer 和总文本预算，只把 s
 cd ~/projects/gitcg-skills
 source scripts/qoder_env.sh
 export PY=/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python
-bash scripts/run_ablation.sh          # 16 关 x seeds 201-212: empty, dynamic, placebo, static
+bash scripts/run_ablation.sh          # 16 关 x seeds 201-212: empty, dynamic, placebo; static 未跑
 "$PY" -m scripts.analyze_ablation \
   --arm llm_empty=data/runs/ablation2/llm_empty.jsonl \
   --arm dynamic=data/runs/ablation2/dynamic.jsonl \
   --arm placebo=data/runs/ablation2/placebo.jsonl \
-  --arm static=data/runs/ablation2/static.jsonl \
-  --pairs llm_empty:dynamic,dynamic:placebo,llm_empty:static,dynamic:static \
+  --pairs llm_empty:dynamic,llm_empty:placebo,dynamic:placebo \
   --split-reference dynamic \
   --library dyn=data/skills/dyn_v4/library.json \
   --json reports/ablation/qoder_library_ablation.json \
   --md reports/ablation/qoder_library_ablation.md
-bash scripts/run_ablation_low.sh      # chefmao seeds 201-220, effort=low: empty vs dynamic
+
+# chefmao effort=low, same 8 seeds (201-208), empty vs dynamic:
+"$PY" -m skillloop.run --group llm_empty --stages chefmao --seeds 201,202,203,204,205,206,207,208 \
+  --workers 8 --stage-rules --stage-decks configs/stage_decks.json \
+  --model DeepSeek-Flash --reasoning low --out data/runs/ablation_low/llm_empty.jsonl
+"$PY" -m skillloop.run --group dynamic --stages chefmao --seeds 201,202,203,204,205,206,207,208 \
+  --workers 8 --stage-rules --stage-decks configs/stage_decks.json \
+  --library data/skills/dyn_v4 --loadout reports/loadouts/v4 \
+  --model DeepSeek-Flash --reasoning low --out data/runs/ablation_low/dynamic_201_208.jsonl
+"$PY" -m scripts.analyze_ablation \
+  --arm llm_empty=data/runs/ablation_low/llm_empty.jsonl \
+  --arm dynamic=data/runs/ablation_low/dynamic_201_208.jsonl \
+  --pairs llm_empty:dynamic --library dyn=data/skills/dyn_v4/library.json \
+  --json reports/ablation/qoder_low.json --md reports/ablation/qoder_low.md
 ```
 
 - 成本（Qoder `effort=none`）：`llm_empty` 213.2 credits / 192 局 = **1.11/局**；
   `dynamic` 178.7 / 192 = **0.93/局**；`placebo` 96.6 / 96 = **1.01/局**；
   三臂合计 **488.5 credits**。实际 wall time：empty 1.4 h、dynamic 1.5 h、placebo 0.85 h。
-- 低 effort 臂：约 10–20 credits/局、~9 min/局（与 2026-12-02 的 1149.8 credits/50 局一致）；
-  本次只跑 chefmao 20 seeds × 2 臂，预计 ~40–60 min。
+- 低 effort 臂：`llm_empty` 189.1 / 8 = **23.6/局**，`dynamic` 155.7 / 8 = **19.5/局**；
+  单局 27–39 min（与 2026-12-02 的 23.0/局、1445 s 中位数一致）。
+- **本次 Qoder 三臂 + placebo + low 合计 833.3 credits**（none 三臂 488.5 + low 344.8）。
 - **credits 不是本次的绑定约束**：三臂只花 ~490 credits；真正的约束是 Qoder 的
   单请求延迟（~9 s）和每局 20–30 次调用。要把 +5pp 的效应检到 80% 功效，
   需要 ~600–800 局/臂，wall time 约 6–8 h，而不是 credits。

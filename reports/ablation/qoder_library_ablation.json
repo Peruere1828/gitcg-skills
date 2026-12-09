@@ -216,128 +216,6 @@
       }
     },
     {
-      "a": "dynamic",
-      "b": "placebo",
-      "paired": {
-        "mean_delta": -0.0312,
-        "ci_low": -0.214,
-        "ci_high": 0.1515,
-        "n_stages": 12,
-        "n_pairs": 96,
-        "dropped_pairs": 96,
-        "accept": false,
-        "per_stage": [
-          {
-            "stage": "blanche",
-            "n": 8,
-            "rate_a": 0.25,
-            "rate_b": 0.25,
-            "delta": 0.0
-          },
-          {
-            "stage": "buyun",
-            "n": 8,
-            "rate_a": 0.625,
-            "rate_b": 0.125,
-            "delta": -0.5
-          },
-          {
-            "stage": "chefmao",
-            "n": 8,
-            "rate_a": 0.125,
-            "rate_b": 0.0,
-            "delta": -0.125
-          },
-          {
-            "stage": "irontonguetian",
-            "n": 8,
-            "rate_a": 0.5,
-            "rate_b": 0.875,
-            "delta": 0.375
-          },
-          {
-            "stage": "lan",
-            "n": 8,
-            "rate_a": 0.5,
-            "rate_b": 0.375,
-            "delta": -0.125
-          },
-          {
-            "stage": "liusu",
-            "n": 8,
-            "rate_a": 1.0,
-            "rate_b": 0.875,
-            "delta": -0.125
-          },
-          {
-            "stage": "marjorie",
-            "n": 8,
-            "rate_a": 0.375,
-            "rate_b": 0.625,
-            "delta": 0.25
-          },
-          {
-            "stage": "shitou",
-            "n": 8,
-            "rate_a": 0.5,
-            "rate_b": 0.375,
-            "delta": -0.125
-          },
-          {
-            "stage": "timaeus",
-            "n": 8,
-            "rate_a": 0.0,
-            "rate_b": 0.5,
-            "delta": 0.5
-          },
-          {
-            "stage": "timmie",
-            "n": 8,
-            "rate_a": 0.625,
-            "rate_b": 0.25,
-            "delta": -0.375
-          },
-          {
-            "stage": "uncletian",
-            "n": 8,
-            "rate_a": 0.5,
-            "rate_b": 0.5,
-            "delta": 0.0
-          },
-          {
-            "stage": "wagner",
-            "n": 8,
-            "rate_a": 0.75,
-            "rate_b": 0.625,
-            "delta": -0.125
-          }
-        ]
-      },
-      "mcnemar_pooled": {
-        "stage": "blanche",
-        "n": 96,
-        "wins_a": 46,
-        "wins_b": 43,
-        "d10": 20,
-        "d01": 17,
-        "delta": -0.0312,
-        "p_one_sided": 0.744312,
-        "p_two_sided": 0.742829
-      },
-      "mean_stars_delta": -0.1458,
-      "objective_completion_delta": -0.0486,
-      "n_pairs": 96,
-      "unpaired": {
-        "n_a": 192,
-        "n_b": 96,
-        "rate_a": 0.6302,
-        "rate_b": 0.4479,
-        "delta": -0.1823,
-        "z": -2.945,
-        "p_two_sided": 0.003227
-      }
-    },
-    {
       "a": "llm_empty",
       "b": "placebo",
       "paired": {
@@ -449,15 +327,121 @@
       "mean_stars_delta": -0.1458,
       "objective_completion_delta": -0.0486,
       "n_pairs": 96,
-      "unpaired": {
-        "n_a": 192,
-        "n_b": 96,
-        "rate_a": 0.6146,
-        "rate_b": 0.4479,
-        "delta": -0.1667,
-        "z": -2.685,
-        "p_two_sided": 0.007243
-      }
+      "unpaired": null
+    },
+    {
+      "a": "dynamic",
+      "b": "placebo",
+      "paired": {
+        "mean_delta": -0.0312,
+        "ci_low": -0.214,
+        "ci_high": 0.1515,
+        "n_stages": 12,
+        "n_pairs": 96,
+        "dropped_pairs": 96,
+        "accept": false,
+        "per_stage": [
+          {
+            "stage": "blanche",
+            "n": 8,
+            "rate_a": 0.25,
+            "rate_b": 0.25,
+            "delta": 0.0
+          },
+          {
+            "stage": "buyun",
+            "n": 8,
+            "rate_a": 0.625,
+            "rate_b": 0.125,
+            "delta": -0.5
+          },
+          {
+            "stage": "chefmao",
+            "n": 8,
+            "rate_a": 0.125,
+            "rate_b": 0.0,
+            "delta": -0.125
+          },
+          {
+            "stage": "irontonguetian",
+            "n": 8,
+            "rate_a": 0.5,
+            "rate_b": 0.875,
+            "delta": 0.375
+          },
+          {
+            "stage": "lan",
+            "n": 8,
+            "rate_a": 0.5,
+            "rate_b": 0.375,
+            "delta": -0.125
+          },
+          {
+            "stage": "liusu",
+            "n": 8,
+            "rate_a": 1.0,
+            "rate_b": 0.875,
+            "delta": -0.125
+          },
+          {
+            "stage": "marjorie",
+            "n": 8,
+            "rate_a": 0.375,
+            "rate_b": 0.625,
+            "delta": 0.25
+          },
+          {
+            "stage": "shitou",
+            "n": 8,
+            "rate_a": 0.5,
+            "rate_b": 0.375,
+            "delta": -0.125
+          },
+          {
+            "stage": "timaeus",
+            "n": 8,
+            "rate_a": 0.0,
+            "rate_b": 0.5,
+            "delta": 0.5
+          },
+          {
+            "stage": "timmie",
+            "n": 8,
+            "rate_a": 0.625,
+            "rate_b": 0.25,
+            "delta": -0.375
+          },
+          {
+            "stage": "uncletian",
+            "n": 8,
+            "rate_a": 0.5,
+            "rate_b": 0.5,
+            "delta": 0.0
+          },
+          {
+            "stage": "wagner",
+            "n": 8,
+            "rate_a": 0.75,
+            "rate_b": 0.625,
+            "delta": -0.125
+          }
+        ]
+      },
+      "mcnemar_pooled": {
+        "stage": "blanche",
+        "n": 96,
+        "wins_a": 46,
+        "wins_b": 43,
+        "d10": 20,
+        "d01": 17,
+        "delta": -0.0312,
+        "p_one_sided": 0.744312,
+        "p_two_sided": 0.742829
+      },
+      "mean_stars_delta": -0.1458,
+      "objective_completion_delta": -0.0486,
+      "n_pairs": 96,
+      "unpaired": null
     }
   ],
   "stage_split": {
@@ -512,20 +496,6 @@
         "p_two_sided": 0.625
       },
       {
-        "a": "dynamic",
-        "b": "placebo",
-        "subset": "with_stage_specific",
-        "stage": "blanche",
-        "n": 96,
-        "wins_a": 46,
-        "wins_b": 43,
-        "d10": 20,
-        "d01": 17,
-        "delta": -0.0312,
-        "p_one_sided": 0.744312,
-        "p_two_sided": 0.742829
-      },
-      {
         "a": "llm_empty",
         "b": "placebo",
         "subset": "with_stage_specific",
@@ -538,6 +508,20 @@
         "delta": -0.0104,
         "p_one_sided": 0.644464,
         "p_two_sided": 1.0
+      },
+      {
+        "a": "dynamic",
+        "b": "placebo",
+        "subset": "with_stage_specific",
+        "stage": "blanche",
+        "n": 96,
+        "wins_a": 46,
+        "wins_b": 43,
+        "d10": 20,
+        "d01": 17,
+        "delta": -0.0312,
+        "p_one_sided": 0.744312,
+        "p_two_sided": 0.742829
       }
     ]
   }

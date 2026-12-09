@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 source scripts/qoder_env.sh
 export PY=/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python
 export OMP_NUM_THREADS=1
-SEEDS=${SEEDS:-$(seq -s, 201 220)}
+SEEDS=${SEEDS:-$(seq -s, 201 208)}
 OUT=${OUT:-data/runs/ablation_low}
 COMMON="--stages chefmao --seeds $SEEDS --workers 8 --stage-rules --stage-decks configs/stage_decks.json --model DeepSeek-Flash --reasoning low"
 mkdir -p "$OUT" data/logs
@@ -22,5 +22,5 @@ run () {
 }
 
 run llm_empty --group llm_empty $COMMON
-run dynamic --group dynamic --library data/skills/dyn_v4 --loadout reports/loadouts/v4 $COMMON
+run dynamic_201_208 --group dynamic --library data/skills/dyn_v4 --loadout reports/loadouts/v4 $COMMON
 echo "=== low all done $(date -Is) ==="
