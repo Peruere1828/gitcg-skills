@@ -32,7 +32,7 @@
 | 抽取候选走 `skillloop/proposal.py` | 重复 id 拒绝、>300 字符拒绝、非法 replaces 清空并记 `bad_replaces`；结构化抽取与 Qoder 共用同一套语义规则 |
 | Qoder 包级检验不能只做单次 seed 配对 | 无 `temperature`，同 seed 重跑会翻转 ~25% 的 3★（chefmao 41–80：candidate 12/40→7/40，11 个 seed 翻转）；100 seeds 只对 ≥15pp 效应有 ~75% 功效。每臂重复 k 次取平均，或改用非配对检验（`reports/qoder_large_sample_20261203.md`） |
 | 两阶段 agent 喂同一套上下文 | phase 1 只看 stage slug/notes、phase 2 只看 diagnosis 会写出与牌组/规则脱节的技能；两阶段都注入 `GAME_RULES_V2` + `deck_facts` + `special_rules_text` + 库内技能正文，phase 2 还要 per-stage 统计/case 索引（`reports/qoder_agent_contrastive_20261203.md`） |
-| 主指标用 `three_star`，不用 `stars==3` | `three_star` = 达成全部目标；`swan` 只有 2 个目标，2 星即达标。v13 的四臂分析若用 `stars==3` 会每臂少算 9 局 |
+| 主指标用 `three_star`，不用 `stars==3` | `three_star` = 达成全部目标；`swan` 只有 2 个目标，2 星即达标。v13 的三臂分析若用 `stars==3` 会每臂少算 9 局 |
 | 库的效应按 provider 分别验证，不跨 provider 迁移/配对 | DeepSeek v13 的 +10.6pp（p=0.003）在 Qoder `none` 上只有 +1.6pp（p=0.39/0.78）；Qoder 无 temperature，同 seed 轨迹不锁 |
 | 自进化候选每臂 ≥100–250 seeds；50 seeds 只够检出 ≥15pp | 50 seeds 对 +10pp 的功效约 0.2；最佳 +10pp 候选在 100 seeds 上回落到 +1pp（`reports/self_evolution_verdict_20261209.md`） |
 | 技能内容消融用「同 id/条件/总文本预算、跨关交换 name+description」的 placebo | 否则无法区分“正确技能”与“多一段 prompt”；Qoder 96 对：empty 44 / dynamic 46 / placebo 43，3★ 差 −1 至 −3pp，平均星 −0.15 |

@@ -251,7 +251,7 @@ GITCG_LLM_BUDGET_USD=... "$PY" -m skillloop.run --group static \
    chefmao 100-seed 已完成并拒绝（13/100 vs 14/100，p=0.5）；timmie/blanche 暂停。
    后续 Qoder 包级检验需每臂重跑或改用非配对检验（无 `temperature`，seed 不锁定轨迹）；
    Qoder run 必须单独口径，不与旧端点数字配对。
-7. **自进化判定（2026-12-09）**：四臂库消融显示已入库 v6 在 Qoder 上净效应
+7. **自进化判定（2026-12-09）**：库消融（三臂 + placebo）显示已入库 v6 在 Qoder 上净效应
    +1.6pp（p=0.39/0.78），有 stage_specific 的关 +0.7pp；DeepSeek 的 +10.6pp 不跨
    provider 复现；11 个 Qoder 包 0 采纳。**自进化作为一般结论不是正面结果**。
    下一步只在仍有 headroom 的关、按 provider 分别建库，并做**逐技能增量门禁**

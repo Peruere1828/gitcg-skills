@@ -13,7 +13,7 @@
 | 006 | [端点过期让 A/B 静默退化成脚本对局](./gate-zero-cost-run.md) | key 过期（401 `api_key_expired`）时每次决策回落 expert：两臂注入文本不同但 32 局结果逐局相同、`cost=$0`；门禁现判为 `invalid` 而非拒绝 | invalid（2026-11-29 已修复，待换 key 重跑） | 换有效 key 后两臂 token>0、`llm_errors=0`，`--workers 2` 重跑通过 |
 | 007 | [20 seeds 的定向候选会严重高估效应](./small-sample-targeted-candidate.md) | 同一 v12 候选在 20 seeds 上两次 +0.30（p=0.035/0.016），100 seeds 上只有 +0.06（p=0.14）；四段 20-seed Δ 为 0/+1/−3/+6 | invalid（2026-12-01 实测，已改 100-seed 包级检验） | 包级结论 ≥100 seeds 且预注册、Holm 校正 |
 | 008 | [Qoder 小规模自进化包：一轮有害、一轮信号证伪](./008-qoder-small-evolution-package.md) | R1 chefmao −0.30（p=0.996，有害）；R2 chefmao 40 seeds +0.125（p=0.113），100 seeds 13 vs 14（Δ+1pp，p=0.5），同 40 seeds 重跑 candidate 12/40→7/40；真实库未动、`current=6` | closed（2026-12-03） | 训练 ≥20 seeds/关、评测 ≥100 seeds/包 + 预注册/Holm；Qoder 无 temperature，需每臂重跑或非配对 |
-| 009 | [自进化作为一般结论不是正面结果](./009-self-evolution-not-positive.md) | 四臂库消融（Qoder none，16 关 × 192 局/臂）：empty 118/192 vs dynamic v6 121/192，Δ+1.6pp（p=0.39/0.78），有 stage_specific 的 12 关 +0.7pp（p=1.0）；DeepSeek 的 +10.6pp/+15pp 不跨 provider 复现；11 个 Qoder 包 0 采纳 | negative（2026-12-09） | 按 provider 分别建库；逐技能增量门禁（每臂 ≥100–250 seeds，预注册 + Holm）；只对仍有 headroom 的关进化 |
+| 009 | [自进化作为一般结论不是正面结果](./009-self-evolution-not-positive.md) | 库消融（三臂 + placebo，Qoder none，16 关 × 192 局/臂）：empty 118/192 vs dynamic v6 121/192，Δ+1.6pp（p=0.39/0.78），有 stage_specific 的 12 关 +0.7pp（p=1.0）；DeepSeek 的 +10.6pp/+15pp 不跨 provider 复现；11 个 Qoder 包 0 采纳 | negative（2026-12-09） | 按 provider 分别建库；逐技能增量门禁（每臂 ≥100–250 seeds，预注册 + Holm）；只对仍有 headroom 的关进化 |
 
 ## 沿用的上游教训（只作设计约束，不作为本项目结论）
 
