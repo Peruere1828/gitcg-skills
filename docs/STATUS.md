@@ -241,7 +241,8 @@ GITCG_LLM_BUDGET_USD=... "$PY" -m skillloop.run --group static \
    `skillloop/admission.py`，CI 里跑 `--verify`）。仍未做的是**逐技能**隔离：
    目前一次门禁决定整版（12 条改写 + 2 条新增一起过），所以一条坏改写会连累
    一批好改写；下一步对候选逐条做配对 A/B，只保留 `CI_low>0` 的改动，
-   同一 `replaces` 冲突时拒绝后者。
+   同一 `replaces` 冲突时拒绝后者。**2026-12-10 定量**：50 seeds/关对 +8–16pp
+   的功效只有 0.1–0.3，逐技能门禁要 ≥240 seeds/关才有 0.8。
 3. ~~`reasoning=none` vs `low` 对照~~：chefmao 已完成（v6，seeds 41–90），
    `none` 7/50 → `low` 47/50（+80pp，McNemar p=9.78e-12，CI [+67.6,+92.4]pp），
    代价约 10× credits / 10× wall time；仍需跨关复测（2026-12-09 起用
@@ -252,11 +253,15 @@ GITCG_LLM_BUDGET_USD=... "$PY" -m skillloop.run --group static \
    chefmao 100-seed 已完成并拒绝（13/100 vs 14/100，p=0.5）；timmie/blanche 暂停。
    后续 Qoder 包级检验需每臂重跑或改用非配对检验（无 `temperature`，seed 不锁定轨迹）；
    Qoder run 必须单独口径，不与旧端点数字配对。
-7. **自进化判定（2026-12-09）**：库消融（三臂 + placebo）显示已入库 v6 在 Qoder 上净效应
-   +1.6pp（p=0.39/0.78），有 stage_specific 的关 +0.7pp；DeepSeek 的 +10.6pp 不跨
-   provider 复现；11 个 Qoder 包 0 采纳。**自进化作为一般结论不是正面结果**。
-   下一步只在仍有 headroom 的关、按 provider 分别建库，并做**逐技能增量门禁**
-   （每臂 ≥100–250 seeds，预注册 + Holm），不再整包长文本改写。
+7. **自进化判定（2026-12-10 晚，复制 + placebo 后）**：库 vs 空库是小正效应
+   （held-out 209–220：+8.3pp，p=0.056；同窗口 top5：+6.2pp，p=0.157），
+   但**内容特异**（vs 同 id/长度、跨关换文本的 placebo：+15.6pp，p=0.0084；
+   placebo 与空库不可区分）；**层差异（strategy 有无）与逐关归因不复现**
+   （逐关 r=0.26，top5→ss_only +2.1pp）。11 个 Qoder 包 0 采纳是**验证设计**问题：
+   50 seeds/关对 +8–16pp 的功效只有 0.1–0.3。下一步：
+   (a) 只注入 stage_specific、每关 1–2 条；
+   (b) 门禁改成**跨关合并的弥散效应**检验（每臂 ≥240 seeds），不再逐包 50 seeds；
+   (c) 预注册 + Holm；报告关聚类 CI 而不是池化 p。
 
 ## 9. 历史
 
