@@ -1,0 +1,5 @@
+top3 partial n=26 three_star=10 (stopped to free the bridge for the gate calibration)
+blanche          0/8
+buyun            8/8
+chefmao          0/8
+irontonguetian   2/2

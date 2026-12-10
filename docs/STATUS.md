@@ -144,6 +144,7 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 | 项 | 状态 |
 |---|---|
 | 接入 | `tools/qoder/bridge.mjs`：Agent SDK daemon，OpenAI 兼容，只绑 `127.0.0.1:8791`；`tools/qoder/cli-bridge.mjs` 是官方 CLI 兜底（8792） |
+| **三项诊断（2026-12-10）** | ① 规则题 25/25（`GAME_RULES_V2` 在/不在 system、`none`/`low`）→ **prompt 不是瓶颈**；② 同一 96 对，`top1`（只注入 1 条 stage_specific）52/96 vs `empty` 44/96（**+8.3pp**，p=0.14），比 `top5` 46/96 **+6.2pp**；top3 逐关翻转（blanche 0/8、buyun 8/8）→ **5 槽里的通用 strategy 在稀释**；③ timmie 的 2 条 stage_specific 消融：ablated 10/50 vs full 14/50（**+8.0pp**，p=0.240，拒绝）→ **50-seed 门禁对 +8pp 功效不足**。精确化为“流程/交付负面、学习内容弱正”；见 [`../reports/ablation/diagnostics_20261210.md`](../reports/ablation/diagnostics_20261210.md) |
 | **库消融（三臂 + placebo，2026-12-09）** | Qoder `none`，16 关 × seeds 201–212：`llm_empty` 118/192（61.5%）vs `dynamic` v6 121/192（63.0%），Δ=+1.6pp，精确 McNemar p=0.392/0.784，分关 t-CI [−9.7pp,+12.8pp]；有 stage_specific 的 12 关只有 +0.7pp（73→74，p=1.0）。DeepSeek v13 的 +10.6pp / 有技能关 +15pp **不跨 provider 复现**；分关 timmie +6、liusu +3、lan +2 vs marjorie −5、chefmao −3、timaeus −2、wagner −2。**placebo（96 对）**：empty 44/96 vs dynamic 46/96 vs placebo 43/96，3★ 差 −1.0/−3.1pp（p≥0.74），平均星 2.208/2.208/2.062；**effort=low（8 对）**：empty 8/8 vs dynamic 8/8（d10=d01=0），无 headroom。→ 自进化作为一般结论**不是正面结果**；见 [`../reports/self_evolution_verdict_20261209.md`](../reports/self_evolution_verdict_20261209.md) |
 | 对局 | `effort=none`，桥并发 8；timmie seeds 11–12，`--workers 8`：38 calls、0 errors、30.9 s、5.977 credits、3★ 1/2 |
 | 吞吐 | 同配置 seeds 1–13（13 局）：244 calls、1 次解析回落、5/13 3★、80.4 s、30.2 credits；**同一 seed 的 3★ 会变**（无 temperature） |

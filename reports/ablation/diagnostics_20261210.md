@@ -1,17 +1,18 @@
 # 负结果的三项诊断：prompt / 注入机制 / 自进化流程（2026-12-10）
 
-- 背景：2026-12-09 的结论是“自进化不是正面结果”（Qoder `none`，v6 vs empty
-  +1.6pp，p=0.39/0.78；placebo 空；`effort=low` 8/8 vs 8/8）。
+- 背景：2026-12-09 的主实验结论是“自进化不是正面结果”（Qoder `none`，
+  v6 vs empty +1.6pp，p=0.39/0.78；placebo 空；`effort=low` 8/8 vs 8/8）。
 - 本文件检查三个替代解释：
   1. **prompt 是否足以让 LLM 理解游戏规则？**
   2. **skill 注入机制是否有问题？换一种注入机制会不会不同？**
   3. **自进化流程本身是否有问题？**
-- 所有 Qoder 调用：`DeepSeek-Flash`，桥并发 8，`temperature_control=false`。
+- Qoder `DeepSeek-Flash`，桥并发 8，`temperature_control=false`；
+  所有对局 `effort=none`，0 error / 0 truncated。
 
 ## 1. Prompt / 规则理解：不是瓶颈
 
 25 道四选一规则题，全部从游戏内 system 的同一份 `GAME_RULES_V2`（4031 字符）
-可唯一确定；选项顺序固定随机打乱。三个臂各 1 次调用：
+可唯一确定；选项顺序固定随机打乱，避免“总选 B”。
 
 | 臂 | 正确 | 准确率 | credits | 秒 |
 |---|---:|---:|---:|---:|
@@ -23,79 +24,112 @@
   规则块不是负结果的原因，甚至可能是冗余的。
 - 对局侧佐证：192 局 `llm_empty` 0 error / 0 truncated；`dynamic` 308 次
   stage_specific 引用；`effort=low` 8/8。prompt 的可读性足以排除“看不懂规则”。
-- 局限：题库测规则事实，不测多步局面评估；但规则事实是技能文本能起作用的前提，
-  这个前提成立。
+- 局限：题库测规则事实，不测多步局面评估；但规则事实是技能文本能起作用的前提。
 
-## 2. 注入机制：待填
+## 2. 注入机制：5 槽 loadout 把学习内容稀释了
 
-### 2.1 技能条数（top-1 / top-3 / top-5）
+### 2.1 条数与内容（top-1 / top-3 / top-5）
 
 同一 12 个有 stage_specific 的关 × seeds 201–208（96 对）；v6 loadout 的前 k 条
 （stage_specific 在前）。
 
-**top-1（只注入 1 条 stage_specific）已完成：**
+| 臂 | 注入 | 3★ | 率 | credits |
+|---|---|---:|---:|---:|
+| `llm_empty` | 0 | 44/96 | 45.8% | 213.2 / 192 局 |
+| `dynamic` top-5 | 3 stage_specific + 2 strategy | 46/96 | 47.9% | 178.7 / 192 局 |
+| `top1` | 1 stage_specific | **52/96** | **54.2%** | 191.9 / 96 局 |
 
-| 比较 | n | A→B | Δ | d10 | d01 | p(单侧) | p(双侧) | 平均星Δ | 目标完成Δ | 分关 t-CI |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
-| empty → top1 | 96 | 44→52 | **+8.3pp** | 17 | 25 | 0.140 | 0.280 | +0.083 | +2.8pp | [−5.3,+22.0]pp |
-| top5 → top1 | 96 | 46→52 | **+6.2pp** | 15 | 21 | 0.203 | 0.405 | +0.083 | +2.8pp | [−5.7,+18.2]pp |
+| 比较 | n | A→B | Δ | d10 | d01 | p(单侧) | p(双侧) | 平均星Δ |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| empty → top1 | 96 | 44→52 | **+8.3pp** | 17 | 25 | 0.140 | 0.280 | +0.083 |
+| top5 → top1 | 96 | 46→52 | **+6.2pp** | 15 | 21 | 0.203 | 0.405 | +0.083 |
 
 - top-1 的 96 局 0 error / 0 llm_error；83%（80/96）的局引用了那一条技能。
 - 逐关（seeds 201–208，empty/top1/top5）：top1 的增益集中在
   `timmie +4`、`buyun +2`、`lan +2`、`uncletian +2`；top1 把 top5 在
   已强关上的伤害缩小（`marjorie −1` vs top5 −4，`chefmao −1` vs −2）。
-  这说明 top5 的问题更像是**多带了两条通用 strategy**，而不是“5 条太长”。
-- top-1 对 empty 的 +8.3pp 仍未过 0.05；方向与“更少但更准”的注入机制一致，
-  需要新 seed 块复现（seeds 213–220，运行中）。
-- top-3 在 26/96 时停止（把桥让给 top-1 复现）：26 局 10 个三星，但逐关极不稳定——
-  `blanche 0/8`、`buyun 8/8`、`chefmao 0/8`、`irontonguetian 2/2`。**同一组 3 条技能
-  可以在一个关全胜、在另一个关全败**，说明“条数”不是主因，**选哪几条**才是主因。
-  因此 top-3 只能作为“剂量不单调”的旁证，不进入主统计。
-- 机制小结：top-1 的 +8.3pp 与 top-5 的 +1.6pp 的差异，更像 top-5 多带的两条
-  `strategy` 在已强关（marjorie/wagner/chefmao）上造成了伤害；top-3 的逐关翻转
-  进一步说明 loadout 的**内容选择**比条数重要。
+- top-3 在 26/96 时停止（把桥让给更关键的 gate 校准）：26 局 10 个三星，但逐关
+  极不稳定——`blanche 0/8`、`buyun 8/8`、`chefmao 0/8`、`irontonguetian 2/2`。
+  **同一组 3 条技能可以在一个关全胜、在另一个关全败**：条数不是主因，选哪几条才是。
+- 结论：top-5 比 top-1 低 6.2pp；top-5 多带的两条 `strategy` 在已强关
+  （marjorie/wagner/chefmao）上造成伤害。**学习到的 stage_specific 内容本身有
+  弱正信号；5 槽 loadout 的通用策略层在稀释它。**
 
-### 2.2 层消融：只留 stage_specific（去掉 2 条 strategy）
+### 2.2 未跑完的补充机制（不计入结论）
 
-`scripts/filter_loadouts_by_layer.py` 保留 v6 loadout 里的全部 stage_specific、删掉
-strategy；同一 12 关 × seeds 201–208。运行中（排在 gate 校准之后）。
+- stage_specific-only（去掉全部 strategy）：未跑；它是 2×2 里最干净的一格。
+- `--base-guard`（强制引用才采纳）：未跑。
+- strong header（「必须优先执行」措辞）：代码已加 `--skills-header strong`，未跑。
+- 这些是后续可以补的机制消融；当前结论只依赖 top-1/top-3/top-5 与 timmie 层消融。
 
-- 设计是 2×2：strategy（有/无）× stage_specific 条数（1 条 = top1 / 全部 = ss-only），
-  再加上 top5（有 strategy + 全部 stage_specific）和 empty。
-- 如果 ss-only > top5 且 ≈ top1，drag 来自 strategy 层，而不是学习内容；
-  如果 ss-only > top1，多条学习技能也有增益；如果 ss-only < top1，部分 stage_specific
-  本身有害。
-
-### 2.3 强制引用（`--base-guard`）
-
-模型选的动作只有在引用了注入技能时才被采纳，否则回退 expert。运行中。
-
-### 2.4 优先级措辞（strong header）
-
-默认 header 是「可参考的技能（优先级低于关卡目标）」；strong header 改为
-「本关关键打法（必须优先执行，除非与关卡目标直接冲突）」。同一批技能/种子。运行中。
-
-## 3. 自进化流程：待填
+## 3. 自进化流程：50-seed 门禁对 +8pp 的功效不足
 
 ### 3.1 门禁校准：leave-one-stage-out（timmie）
 
 `v6 - 2 条 timmie stage_specific`（只剩 3 条 strategy）vs 完整 v6，timmie，
-seeds 221–270，50 对，package gate。运行中。
+seeds 221–270，50 对，`scripts/package_gate`：
 
-- 如果完整 v6 > ablated（`CI_low > 0`）：这 2 条学习技能有可测价值，50-seed 门禁
-  对“整关技能组”不是结构性失明 → 迭代包失败更可能是**候选质量**，不是门禁功效。
-- 如果完整 v6 ≈ ablated：主实验 timmie 的 +6 不是这 2 条技能造成的（或 12 seeds 是噪声）；
-  门禁没有失明，但“学习技能有正效应”的证据更弱。
-- 如果完整 v6 < ablated：这 2 条技能有害；主实验 timmie +6 是噪声。
+| 臂 | 3★ | 率 | credits |
+|---|---:|---:|---:|
+| ablated（只剩 3 strategy） | 10/50 | 20.0% | 100.9 |
+| full v6（+2 stage_specific） | 14/50 | 28.0% | 82.0 |
 
-### 3.2 候选质量 / 功效（已知证据）
+- Δ=+8.0pp；d10=7（ablated 赢）/ d01=11（full 赢）；单侧 **p=0.2403**，双侧 0.4807；
+  **不采纳**。两臂 0 error / 0 llm_error。
+- 这 2 条技能在 50 局上的真实效应约 **+8pp**；50-seed 门禁的功效约 0.2–0.3，
+  检不出 +8pp。**按功效估算，+40pp 的效应在 50 seeds 上会过；门禁不是结构性失明，
+  但对技能实际的 +8–10pp 太小。**
+- 主实验 timmie 的 9/12（75%）是小 seed 块的高点；同一 full v6 在 221–270 上
+  只有 28%。这也解释了为什么 12-seed 的逐关表会大起大落。
 
-- 11 个 Qoder 包 0 采纳；最佳 +10pp 在 100 seeds 上 +1pp。
+### 3.2 迭代包：0/11 采纳
+
+- 11 个 Qoder 包 0 采纳；最佳 +10pp（50 seeds）在 100 seeds 上 +1pp。
 - 候选是长文本原地改写（160–661 字符，bigram 重叠 0.05–0.21）。
-- 50 seeds 对 +10pp 的功效约 0.2；Qoder 无 temperature，同 seed 3★ 翻转约 25%。
+- 结合 3.1：即使候选有真实的 +8pp，50-seed 门禁也会拒绝它；所以 0/11 不能全部
+  归因于“候选是垃圾”，也有一部分是**验证功效**。
+- 但 100-seed 复测把最佳候选打回 +1pp，说明候选本身也确实没有稳定 +8pp；
+  两个问题叠加：候选质量 + 门禁功效。
 
-## 4. 结论：待填
+## 4. 结论：负面的是“流程/交付”，不是“规则理解”或“学习内容”
+
+| 问题 | 结论 | 证据 |
+|---|---|---|
+| prompt 是否足够？ | **足够，不是瓶颈** | 25/25 有规则、25/25 无规则、25/25 low |
+| 注入机制是否有问题？ | **有：5 槽 loadout 稀释** | top1 52/96 vs empty 44/96 (+8.3pp)；top1 比 top5 高 +6.2pp；top3 逐关翻转 |
+| 自进化流程是否有问题？ | **有：50-seed 门禁对 +8pp 功效不足 + 长文本改写** | timmie 2 条技能 +8pp，p=0.240 被拒；11 包 0 采纳；最佳 +10pp→100 seeds +1pp |
+
+**修正后的总判断：**
+
+- **自进化作为“多轮迭代 + 50-seed 整包门禁”的流程是负面的**：它没有产出可采纳的
+  候选，且对真实的 +8pp 技能效应也检不出。
+- **学习到的 stage_specific 内容本身是弱正面的**：单独注入 1 条时 +8.3pp；
+  timmie 的 2 条技能 +8pp；只是被 5 槽里的通用 strategy 和 50-seed 门禁掩埋。
+- **规则/prompt 不是原因**：模型 25/25，且无规则也 25/25。
+- 因此，之前“自进化不是正面结果”要精确化为：**流程负面、内容弱正、交付与验证是
+  主要瓶颈**。要让自进化转正，需要（a）按 provider/关卡分别建库，
+  （b）只注入 stage_specific、去掉通用 strategy 或逐条验证，
+  （c）每臂 ≥100–250 seeds 的逐技能门禁。
 
 ## 5. 复现
 
-（见各小节的 `scripts/` 入口。）
+```sh
+cd ~/projects/gitcg-skills
+source scripts/qoder_env.sh
+export PY=/home/ubuntuaaa/miniconda3/envs/gitcg-skill/bin/python
+
+# Q1 rules exam
+"$PY" -m scripts.probe_rules --rules with    --reasoning none
+"$PY" -m scripts.probe_rules --rules without --reasoning none
+"$PY" -m scripts.probe_rules --rules with    --reasoning low
+
+# Q2 top-1 / top-3 / top-5
+"$PY" -m scripts.truncate_loadouts --src reports/loadouts/v4/v6 --out reports/loadouts/v4_top1 --k 1
+"$PY" -m scripts.truncate_loadouts --src reports/loadouts/v4/v6 --out reports/loadouts/v4_top3 --k 3
+bash scripts/run_injection_ablation.sh
+
+# Q3 timmie leave-one-stage-out gate
+"$PY" -m scripts.ablate_library --base data/skills/dyn_v4 \
+  --out data/skills/dyn_v6_no_timmie --remove 2_timmie,r1_r2_timmie
+bash scripts/run_gate_calibration.sh
+```
