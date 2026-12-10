@@ -377,14 +377,15 @@ class StateRenderer:
         """
         return ""
 
-    def system_message(self, *, task: TaskSpec, skills: Sequence[Skill]) -> dict[str, str]:
+    def system_message(self, *, task: TaskSpec, skills: Sequence[Skill],
+                       skills_header: str | None = None) -> dict[str, str]:
         parts = [SYSTEM_ROLE]
         parts.append(task.describe())
         knowledge = self.knowledge_message(task)
         if knowledge:
             parts.append(knowledge)
         if skills:
-            parts.append("可参考的技能（来自历史经验，优先级低于关卡目标）：")
+            parts.append(skills_header or "可参考的技能（来自历史经验，优先级低于关卡目标）：")
             parts.extend(skill.prompt_block() for skill in skills)
         parts.append(OUTPUT_CONTRACT)
         return {"role": "system", "content": "\n".join(parts)}

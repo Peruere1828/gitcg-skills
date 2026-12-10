@@ -67,7 +67,7 @@ from skillloop.loadout import (
     loadout_matches,
     stage_task,
 )
-from skillloop.prompt_v2 import PROMPT_VERSION
+from skillloop.prompt_v2 import PROMPT_VERSION, SKILLS_HEADER_STRONG
 from skillloop.render import StateRenderer, TaskSpec
 from skillloop.replay import compact_trace
 
@@ -149,6 +149,10 @@ class RunSpec:
     override_stages: tuple[str, ...] = ()
     # Put the deck expert's recommendation in the user message (default off).
     expert_hint: bool = False
+    # Diagnostic A/B: "default" keeps the skill block's original header; "strong"
+    # says the learned advice must be followed unless it conflicts with the
+    # objective.  Stored in the fingerprint so the two prompts never mix.
+    skills_header: str | None = None
     # Tie-break seed for the deck expert (scripted control uses 0). Diagnostic
     # only: changing it means the scripted reference must be rerun with the same
     # base seed before any comparison.
@@ -192,6 +196,7 @@ class RunSpec:
             "override_kinds": list(self.override_kinds),
             "override_stages": list(self.override_stages),
             "expert_hint": self.expert_hint,
+            "skills_header": self.skills_header or "default",
             "base_seed": self.base_seed,
             "reasoning": self.reasoning,
             "stage_profiles": (
@@ -471,6 +476,9 @@ def build_policy(
             override_kinds=tuple(spec.override_kinds),
             override_stages=tuple(spec.override_stages),
             expert_hint=spec.expert_hint,
+            skills_header=(
+                SKILLS_HEADER_STRONG if spec.skills_header == "strong" else None
+            ),
             # A note plus the usual JSON needs more than the 64-token reply budget;
             # keep the default arm at 64 so its cost/behaviour is unchanged.
             max_tokens=max_tokens,
@@ -1014,6 +1022,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "other stages are pure expert (empty = all)")
     parser.add_argument("--expert-hint", action="store_true",
                         help="show the deck expert's scripted recommendation in the prompt")
+    parser.add_argument("--skills-header", choices=("default", "strong"),
+                        default="default",
+                        help="diagnostic: default or strong priority framing for the skill block")
     parser.add_argument("--base-seed", type=int, default=0,
                         help="tie-break seed for the deck expert (diagnostic; rerun scripted "
                              "with the same seed before comparing)")
@@ -1103,6 +1114,7 @@ def main(argv: list[str] | None = None) -> int:
             item.strip() for item in args.override_stages.split(",") if item.strip()
         ),
         expert_hint=args.expert_hint,
+        skills_header=args.skills_header,
         base_seed=args.base_seed,
         reasoning=args.reasoning,
         stage_profiles=args.stage_profiles,

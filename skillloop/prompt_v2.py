@@ -38,6 +38,10 @@ PROMPT_VERSION = "2026-11-25"
 CARD_INFO_HEADER = "当前对局的卡组信息："
 OBJECTIVE_HEADER = "当前对局的获胜目标："
 SKILLS_HEADER = "可参考的技能（来自历史经验，优先级低于关卡目标）："
+# Diagnostic variant for the injection ablation: does the default header's
+# "lower priority than the objective" framing teach the model to ignore the
+# block?  Same skill text, only the header changes.
+SKILLS_HEADER_STRONG = "本关关键打法（来自历史验证；决策时必须优先执行，除非与关卡目标直接冲突）："
 STAGE_RULES_HEADER = "【关卡特殊规则】"
 # Fixed per-game note (so it lives in the cached system prefix): the candidate's
 # 「预计」 comes from the engine's settlement, which already includes element

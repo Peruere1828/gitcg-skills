@@ -90,6 +90,10 @@ class AgentConfig:
     # expert is also the fallback, so this anchors the model to a strong prior
     # without restricting its choice.
     expert_hint: bool = False
+    # Diagnostic A/B: override the skill-block header.  The default header says
+    # the skills are lower priority than the objective; the strong variant says
+    # they must be followed unless they conflict.  None keeps the default.
+    skills_header: str | None = None
 
 
 @dataclass
@@ -291,7 +295,10 @@ class SkillAgentPolicy:
                     self._skills = self.library.retrieve(
                         self.task.describe(), self._context_dict(context), k=self.config.top_k
                     )
-            system = self.renderer.system_message(task=self.task, skills=self._skills)
+            system = self.renderer.system_message(
+                task=self.task, skills=self._skills,
+                skills_header=self.config.skills_header,
+            )
             if self.config.scratchpad:
                 system = {
                     **system,

@@ -466,7 +466,8 @@ class RichStateRenderer(StateRenderer):
         return lines
 
     # -- prompt ------------------------------------------------------------
-    def system_parts(self, *, task: Any, skills: Any) -> list[tuple[str, str]]:
+    def system_parts(self, *, task: Any, skills: Any,
+                     skills_header: str | None = None) -> list[tuple[str, str]]:
         """Labelled segments of the system message, in prompt order.
 
         Single source for both the rendered prompt and the per-segment sizes in
@@ -494,7 +495,8 @@ class RichStateRenderer(StateRenderer):
                 (
                     "学习得来的技能",
                     "\n".join(
-                        [SKILLS_HEADER, *(skill.prompt_block() for skill in skills)]
+                        [skills_header or SKILLS_HEADER,
+                         *(skill.prompt_block() for skill in skills)]
                     ),
                 )
             )
@@ -506,6 +508,7 @@ class RichStateRenderer(StateRenderer):
         *,
         task: Any,
         skills: Any,
+        skills_header: str | None = None,
     ) -> dict[str, str]:
         """The fixed six-part system message (role → rules → knowledge → goals → skills).
 
@@ -513,7 +516,11 @@ class RichStateRenderer(StateRenderer):
         layer: the library only contributes learned ``strategy``/``stage_specific``
         skills.
         """
-        content = "\n".join(text for _name, text in self.system_parts(task=task, skills=skills))
+        content = "\n".join(
+            text for _name, text in self.system_parts(
+                task=task, skills=skills, skills_header=skills_header
+            )
+        )
         return {"role": "system", "content": content}
 
     # -- state -------------------------------------------------------------
