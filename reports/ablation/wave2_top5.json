@@ -1,0 +1,436 @@
+{
+  "summaries": {
+    "llm_empty": {
+      "arm": "llm_empty",
+      "n": 144,
+      "three_star": 64,
+      "rate": 0.4444,
+      "wilson95": [
+        0.3658,
+        0.526
+      ],
+      "mean_stars": 2.1111,
+      "objective_completion": 0.7037,
+      "wins": 110,
+      "defeated_lt": 12,
+      "mean_rounds": 4.833,
+      "llm_errors": 1,
+      "credits": 175.98,
+      "credits_per_game": 1.222,
+      "games_citing_stage_skill": 0,
+      "stage_skill_citations": 0,
+      "strategy_citations": 0
+    },
+    "dynamic": {
+      "arm": "dynamic",
+      "n": 144,
+      "three_star": 73,
+      "rate": 0.5069,
+      "wilson95": [
+        0.4262,
+        0.5874
+      ],
+      "mean_stars": 2.2361,
+      "objective_completion": 0.7454,
+      "wins": 114,
+      "defeated_lt": 15,
+      "mean_rounds": 4.736,
+      "llm_errors": 1,
+      "credits": 150.04,
+      "credits_per_game": 1.042,
+      "games_citing_stage_skill": 144,
+      "stage_skill_citations": 309,
+      "strategy_citations": 340
+    },
+    "ss_only": {
+      "arm": "ss_only",
+      "n": 144,
+      "three_star": 76,
+      "rate": 0.5278,
+      "wilson95": [
+        0.4466,
+        0.6075
+      ],
+      "mean_stars": 2.2986,
+      "objective_completion": 0.7662,
+      "wins": 120,
+      "defeated_lt": 13,
+      "mean_rounds": 4.715,
+      "llm_errors": 0,
+      "credits": 139.89,
+      "credits_per_game": 0.971,
+      "games_citing_stage_skill": 144,
+      "stage_skill_citations": 338,
+      "strategy_citations": 0
+    }
+  },
+  "comparisons": [
+    {
+      "a": "llm_empty",
+      "b": "dynamic",
+      "paired": {
+        "mean_delta": 0.0625,
+        "ci_low": -0.0655,
+        "ci_high": 0.1905,
+        "n_stages": 12,
+        "n_pairs": 144,
+        "dropped_pairs": 0,
+        "accept": false,
+        "per_stage": [
+          {
+            "stage": "blanche",
+            "n": 12,
+            "rate_a": 0.1667,
+            "rate_b": 0.3333,
+            "delta": 0.1667
+          },
+          {
+            "stage": "buyun",
+            "n": 12,
+            "rate_a": 0.1667,
+            "rate_b": 0.5,
+            "delta": 0.3333
+          },
+          {
+            "stage": "chefmao",
+            "n": 12,
+            "rate_a": 0.1667,
+            "rate_b": 0.0,
+            "delta": -0.1667
+          },
+          {
+            "stage": "irontonguetian",
+            "n": 12,
+            "rate_a": 0.6667,
+            "rate_b": 1.0,
+            "delta": 0.3333
+          },
+          {
+            "stage": "lan",
+            "n": 12,
+            "rate_a": 0.5833,
+            "rate_b": 0.8333,
+            "delta": 0.25
+          },
+          {
+            "stage": "liusu",
+            "n": 12,
+            "rate_a": 0.9167,
+            "rate_b": 0.8333,
+            "delta": -0.0833
+          },
+          {
+            "stage": "marjorie",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.6667,
+            "delta": 0.1667
+          },
+          {
+            "stage": "shitou",
+            "n": 12,
+            "rate_a": 0.3333,
+            "rate_b": 0.3333,
+            "delta": 0.0
+          },
+          {
+            "stage": "timaeus",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.25,
+            "delta": -0.25
+          },
+          {
+            "stage": "timmie",
+            "n": 12,
+            "rate_a": 0.25,
+            "rate_b": 0.4167,
+            "delta": 0.1667
+          },
+          {
+            "stage": "uncletian",
+            "n": 12,
+            "rate_a": 0.5833,
+            "rate_b": 0.4167,
+            "delta": -0.1667
+          },
+          {
+            "stage": "wagner",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.5,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mcnemar_pooled": {
+        "stage": "blanche",
+        "n": 144,
+        "wins_a": 64,
+        "wins_b": 73,
+        "d10": 27,
+        "d01": 36,
+        "delta": 0.0625,
+        "p_one_sided": 0.156752,
+        "p_two_sided": 0.313503
+      },
+      "mean_stars_delta": 0.125,
+      "objective_completion_delta": 0.0417,
+      "n_pairs": 144,
+      "unpaired": {
+        "n_a": 144,
+        "n_b": 144,
+        "rate_a": 0.4444,
+        "rate_b": 0.5069,
+        "delta": 0.0625,
+        "z": 1.062,
+        "p_two_sided": 0.288274
+      }
+    },
+    {
+      "a": "llm_empty",
+      "b": "ss_only",
+      "paired": {
+        "mean_delta": 0.0833,
+        "ci_low": 0.0085,
+        "ci_high": 0.1582,
+        "n_stages": 12,
+        "n_pairs": 144,
+        "dropped_pairs": 0,
+        "accept": true,
+        "per_stage": [
+          {
+            "stage": "blanche",
+            "n": 12,
+            "rate_a": 0.1667,
+            "rate_b": 0.1667,
+            "delta": 0.0
+          },
+          {
+            "stage": "buyun",
+            "n": 12,
+            "rate_a": 0.1667,
+            "rate_b": 0.25,
+            "delta": 0.0833
+          },
+          {
+            "stage": "chefmao",
+            "n": 12,
+            "rate_a": 0.1667,
+            "rate_b": 0.0833,
+            "delta": -0.0833
+          },
+          {
+            "stage": "irontonguetian",
+            "n": 12,
+            "rate_a": 0.6667,
+            "rate_b": 0.75,
+            "delta": 0.0833
+          },
+          {
+            "stage": "lan",
+            "n": 12,
+            "rate_a": 0.5833,
+            "rate_b": 0.6667,
+            "delta": 0.0833
+          },
+          {
+            "stage": "liusu",
+            "n": 12,
+            "rate_a": 0.9167,
+            "rate_b": 0.9167,
+            "delta": 0.0
+          },
+          {
+            "stage": "marjorie",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.6667,
+            "delta": 0.1667
+          },
+          {
+            "stage": "shitou",
+            "n": 12,
+            "rate_a": 0.3333,
+            "rate_b": 0.6667,
+            "delta": 0.3333
+          },
+          {
+            "stage": "timaeus",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.5,
+            "delta": 0.0
+          },
+          {
+            "stage": "timmie",
+            "n": 12,
+            "rate_a": 0.25,
+            "rate_b": 0.3333,
+            "delta": 0.0833
+          },
+          {
+            "stage": "uncletian",
+            "n": 12,
+            "rate_a": 0.5833,
+            "rate_b": 0.8333,
+            "delta": 0.25
+          },
+          {
+            "stage": "wagner",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.5,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mcnemar_pooled": {
+        "stage": "blanche",
+        "n": 144,
+        "wins_a": 64,
+        "wins_b": 76,
+        "d10": 18,
+        "d01": 30,
+        "delta": 0.0833,
+        "p_one_sided": 0.055701,
+        "p_two_sided": 0.111403
+      },
+      "mean_stars_delta": 0.1875,
+      "objective_completion_delta": 0.0625,
+      "n_pairs": 144,
+      "unpaired": {
+        "n_a": 144,
+        "n_b": 144,
+        "rate_a": 0.4444,
+        "rate_b": 0.5278,
+        "delta": 0.0833,
+        "z": 1.415,
+        "p_two_sided": 0.157139
+      }
+    },
+    {
+      "a": "dynamic",
+      "b": "ss_only",
+      "paired": {
+        "mean_delta": 0.0208,
+        "ci_low": -0.1204,
+        "ci_high": 0.1621,
+        "n_stages": 12,
+        "n_pairs": 144,
+        "dropped_pairs": 0,
+        "accept": false,
+        "per_stage": [
+          {
+            "stage": "blanche",
+            "n": 12,
+            "rate_a": 0.3333,
+            "rate_b": 0.1667,
+            "delta": -0.1667
+          },
+          {
+            "stage": "buyun",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.25,
+            "delta": -0.25
+          },
+          {
+            "stage": "chefmao",
+            "n": 12,
+            "rate_a": 0.0,
+            "rate_b": 0.0833,
+            "delta": 0.0833
+          },
+          {
+            "stage": "irontonguetian",
+            "n": 12,
+            "rate_a": 1.0,
+            "rate_b": 0.75,
+            "delta": -0.25
+          },
+          {
+            "stage": "lan",
+            "n": 12,
+            "rate_a": 0.8333,
+            "rate_b": 0.6667,
+            "delta": -0.1667
+          },
+          {
+            "stage": "liusu",
+            "n": 12,
+            "rate_a": 0.8333,
+            "rate_b": 0.9167,
+            "delta": 0.0833
+          },
+          {
+            "stage": "marjorie",
+            "n": 12,
+            "rate_a": 0.6667,
+            "rate_b": 0.6667,
+            "delta": 0.0
+          },
+          {
+            "stage": "shitou",
+            "n": 12,
+            "rate_a": 0.3333,
+            "rate_b": 0.6667,
+            "delta": 0.3333
+          },
+          {
+            "stage": "timaeus",
+            "n": 12,
+            "rate_a": 0.25,
+            "rate_b": 0.5,
+            "delta": 0.25
+          },
+          {
+            "stage": "timmie",
+            "n": 12,
+            "rate_a": 0.4167,
+            "rate_b": 0.3333,
+            "delta": -0.0833
+          },
+          {
+            "stage": "uncletian",
+            "n": 12,
+            "rate_a": 0.4167,
+            "rate_b": 0.8333,
+            "delta": 0.4167
+          },
+          {
+            "stage": "wagner",
+            "n": 12,
+            "rate_a": 0.5,
+            "rate_b": 0.5,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mcnemar_pooled": {
+        "stage": "blanche",
+        "n": 144,
+        "wins_a": 73,
+        "wins_b": 76,
+        "d10": 20,
+        "d01": 23,
+        "delta": 0.0208,
+        "p_one_sided": 0.380396,
+        "p_two_sided": 0.760792
+      },
+      "mean_stars_delta": 0.0625,
+      "objective_completion_delta": 0.0208,
+      "n_pairs": 144,
+      "unpaired": {
+        "n_a": 144,
+        "n_b": 144,
+        "rate_a": 0.5069,
+        "rate_b": 0.5278,
+        "delta": 0.0208,
+        "z": 0.354,
+        "p_two_sided": 0.723514
+      }
+    }
+  ],
+  "stage_split": null
+}

@@ -2,9 +2,11 @@
 
 - 日期：2026-12-09
 - **状态：主实验完成（192 对、placebo 96 对、effort=low 8 对）。
-  2026-12-10 三项诊断更新：学习内容正面（stage_specific-only **+16.7pp，p=0.0098**）、
+  2026-12-10 三项诊断 + held-out 复制：学习内容是**小正效应**（原 +16.7pp，
+  held-out 复制 +8.3pp、p=0.056，合并 +11.7pp CI [+4.0,+18.4]）、
   流程/交付负面、prompt 不是瓶颈；见
-  [`ablation/diagnostics_20261210.md`](./ablation/diagnostics_20261210.md) 与本文 §7。**
+  [`ablation/diagnostics_20261210.md`](./ablation/diagnostics_20261210.md)、
+  [`ablation/replication_20261210.md`](./ablation/replication_20261210.md) 与本文 §7–8。**
 - 模型：Qoder `DeepSeek-Flash`，对局 `effort=none`，8 workers，`temperature_control=false`
 - 关卡：16 关；seeds 201–212（12 seeds/关，fresh，未用于任何训练/验证）
 - 臂：`llm_empty`（无库）、`dynamic`（dyn_v4 v6：3 条学习 stage_specific + 2 条 strategy）、
@@ -334,6 +336,9 @@ bash scripts/run_ablation.sh          # 16 关 x seeds 201-212: empty, dynamic, 
 
 ## 7. 2026-12-10 诊断更新：学习内容正面，流程/交付负面
 
+> **本节的正效应幅度已被 §8 的 held-out 复制修正**：+16.7pp → held-out +8.3pp
+> （p=0.056），逐关归因撤回；方向保留，幅度减半。
+
 三项检查（完整数据见 [`ablation/diagnostics_20261210.md`](./ablation/diagnostics_20261210.md)）：
 
 1. **Prompt/规则不是瓶颈**：25 道规则题，`GAME_RULES_V2` 在 system 时 25/25；
@@ -367,3 +372,32 @@ bash scripts/run_ablation.sh          # 16 关 x seeds 201-212: empty, dynamic, 
 - 因此，之前“自进化不是正面结果”要精确化为：**学习内容正面、流程与交付负面**。
   要让自进化转正：只注入 stage_specific、去掉通用 strategy（或逐条验证）；
   按 provider/关卡分别建库；每臂 ≥100–250 seeds 的逐技能门禁，而不是 50-seed 整包。
+
+## 8. 2026-12-10 晚：held-out 复制
+
+完整数据见 [`ablation/replication_20261210.md`](./ablation/replication_20261210.md)。
+
+- 12 关 × seeds 209–220，与空库同窗口各 144 局：`ss_only` 76/144（52.8%）
+  vs `empty` 64/144（44.4%），**+8.3pp，d10=18/d01=30，单侧 p=0.056**，
+  关聚类 95% CI [+2.1,+14.6]pp。按项目 α=0.025 **未通过**。
+- 两块合并（d10=31/d01=59）：不一致对 65.6% 归 ss_only，折合
+  **+11.7pp（95% CI [+4.0,+18.4]）**。
+- 原 +16.7pp 的关聚类 95% CI 是 [−2.1,+35.4]pp：池化 McNemar 高估了显著性。
+- **逐关效应不复现**（r=0.26）：timmie +75pp→+8pp、lan +62.5→+8.3、
+  timaeus +37.5→0、buyun +50→+8.3；新增 shitou +33、marjorie +17、
+  uncletian +25。技能的收益是弥散的平均值，不是某几条技能。
+- 同臂同键（seeds 209–212）跨日漂移 29/48→24/48（p=0.40），
+  排除“跨日漂移造出 +16.7pp”。
+
+**定量功效**（单侧 α=0.025，实测不一致率 0.38）：50 seeds 对 +8/+11pp 的功效
+0.09/0.19，96 seeds 0.18/0.38，144 0.27/0.56，240 0.44/0.80。
+逐包门禁需要 ≥240 seeds 才能稳定检出这个量级。
+
+同窗口重跑 5 槽 `top5`：73/144 vs 空库 64/144，**+6.2pp（p=0.157）**；
+`top5 → ss_only` **+2.1pp（p=0.380）**。层差异同样不复现——
+“5 槽 strategy 层是 drag”撤回。
+
+**最终判断**：技能库整体有约 **+5–8pp 的弥散小正效应**（top5 / top1 / ss_only
+三种交付同区间）；“+16.7pp 显著为正”“逐关归因”“strategy 层是 drag”均撤回。自进化作为“多轮迭代 + 5 槽整包 +
+50-seed 逐包门禁”的流程仍是负面的——负在交付（strategy 层）与验证设计
+（单关 50 seeds 对弥散小效应没有功效），不是负在“技能完全无用”。

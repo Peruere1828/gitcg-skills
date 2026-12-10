@@ -1,0 +1,72 @@
+{
+  "llm_empty->dynamic top5": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 64,
+    "wins_b": 73,
+    "d10": 27,
+    "d01": 36,
+    "delta": 0.0625,
+    "p_one_sided": 0.156752,
+    "p_two_sided": 0.313503
+  },
+  "llm_empty->ss_only": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 64,
+    "wins_b": 76,
+    "d10": 18,
+    "d01": 30,
+    "delta": 0.0833,
+    "p_one_sided": 0.055701,
+    "p_two_sided": 0.111403
+  },
+  "dynamic top5->ss_only": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 73,
+    "wins_b": 76,
+    "d10": 20,
+    "d01": 23,
+    "delta": 0.0208,
+    "p_one_sided": 0.380396,
+    "p_two_sided": 0.760792
+  },
+  "blocks": {
+    "old": {
+      "stage": "blanche",
+      "n": 96,
+      "wins_a": 44,
+      "wins_b": 60,
+      "d10": 13,
+      "d01": 29,
+      "delta": 0.1667,
+      "p_one_sided": 0.00976,
+      "p_two_sided": 0.01952
+    },
+    "heldout": {
+      "stage": "blanche",
+      "n": 144,
+      "wins_a": 64,
+      "wins_b": 76,
+      "d10": 18,
+      "d01": 30,
+      "delta": 0.0833,
+      "p_one_sided": 0.055701,
+      "p_two_sided": 0.111403
+    },
+    "pooled_d10": 31,
+    "pooled_d01": 59,
+    "pooled_split": 0.6555555555555556,
+    "pooled_effect_pp": 11.666666666666666,
+    "stage_corr": 0.25793847728579794
+  },
+  "drift_empty_209_212": {
+    "n": 48,
+    "old_wins": 29,
+    "new_wins": 24,
+    "d10": 14,
+    "d01": 9,
+    "p": 0.4048728942871094
+  }
+}

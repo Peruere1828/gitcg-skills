@@ -37,9 +37,11 @@
 | 自进化候选每臂 ≥100–250 seeds；50 seeds 只够检出 ≥15pp | 50 seeds 对 +10pp 的功效约 0.2；最佳 +10pp 候选在 100 seeds 上回落到 +1pp（`reports/self_evolution_verdict_20261209.md`） |
 | 技能内容消融用「同 id/条件/总文本预算、跨关交换 name+description」的 placebo | 否则无法区分“正确技能”与“多一段 prompt”；Qoder 96 对：empty 44 / dynamic 46 / placebo 43，3★ 差 −1 至 −3pp，平均星 −0.15 |
 | 先在强推理（low）下测 headroom，再决定是否自进化 | chefmao low 同 seeds empty 8/8 vs dynamic 8/8（d10=d01=0）；库在 low 下没有边际价值，47/50 是推理预算而非技能 |
+| 任何正效应先 held-out + 同窗口复制，再改结论 | 原 ss_only +16.7pp（p=0.0098）→ held-out +8.3pp（p=0.056）；层差 +14.6pp → +2.1pp。两个“显著”都没有复制；先跑复制块，再写 STATUS/PLAN/报告 |
+| 正效应先看关聚类 CI，再看池化 p | 原 ss_only +16.7pp 的池化 p=0.0098，但 12 关聚类 95% CI 是 [−2.1,+35.4]pp；held-out 的 +8.3pp 聚类 CI [+2.1,+14.6]pp。游戏是独立单位，**关才是推广单位**；池化 p 会高估显著性 3–4 倍 |
 | 先做 25 题规则卷，再怀疑 prompt | `GAME_RULES_V2` 在/不在 system、`none`/`low` 均 25/25；模型理解规则，prompt 不是负结果的原因（`scripts/probe_rules.py`） |
-| 注入机制先做层消融：只注入 stage_specific | 同 96 对：empty 44/96、top5 46/96、top1 52/96、**ss_only（只留 stage_specific、去掉 2 条 strategy）60/96**；empty→ss_only **+16.7pp（p=0.0098）**、top5→ss_only **+14.6pp（p=0.0144）**。5 槽里的 2 条通用 strategy 是 drag；先只注入 stage_specific，再考虑加 strategy |
-| 50-seed 门禁对 +8pp 功效不足 | timmie 的 2 条 stage_specific 消融：ablated 10/50 vs full 14/50（+8.0pp，p=0.240，拒绝）；50 seeds 只够检出 ≥15pp。逐技能门禁用 ≥100–250 seeds |
+| 注入机制先做层消融，但层差本身也要复制 | 原 96 对：top5 46 vs ss_only 60（+14.6pp）；held-out 同窗口 144 对：top5 73 vs ss_only 76（**+2.1pp，p=0.380**）、top5 vs 空库 +6.2pp。层消融是必要的机制检查，但它给出的差异不复制：库效应 ~+5–8pp，与 1 条 / 2–3 条 / 加不加 strategy 无关 |
+| 50-seed 门禁对 +8–12pp 功效不足（精确定量） | timmie 消融 ablated 10/50 vs full 14/50（+8.0pp，p=0.240）。按实测不一致率 0.38 的精确 McNemar（单侧 α=0.025）：50 seeds 对 +8/+11pp 的功效 0.09/0.19，96 seeds 0.18/0.38，144 0.27/0.56，**240 才 0.44/0.80**。逐技能门禁需要 ≥240 seeds；50 seeds 的拒绝不构成“内容无用” |
 | 候选必须做 3★ + 失败对照 | 只读失败局会写出「一律保命」的规则；agent 读 2 个 0★ + 2 个 3★（4 条 trace），写 `winning_line`，候选只在「低血 + 敌方仍有 3+ 伤害技能」时防守。chefmao 5 局版 40 seeds 3/40→5/40（p=0.34，未采纳）；140 局语料（10 traced + 130 outcome-only）版 40 seeds 3/40→7/40（p=0.1094，未采纳；3★ 3→7、wins 28→24、deaths 3→7）；10-trace v5 50 seeds 6/50→9/50（p=0.2905；α=0.025/0.05 均拒绝；wins 42→35、deaths 6→9） |
 | 验证 trace 不可见；逐 seed outcome 也不进候选 | 10-trace v5（seeds 11–20）只看训练 trace，50-seed 验证 91–140 clean：p=0.2905；v3 的 140 语料把 41–140 的逐 seed 结局放进 case index，又用 41–80 gate，v3 p=0.1094 可能偏乐观。当前设计只把上一轮 50-seed **聚合**（n/3★率/objective failures）喂给下一轮，逐 seed outcome 和 trace 都不进 agent |
 | 固定 20 训练 / 50 验证 × 3 轮 | seeds 11–30 每轮 `--trace --trace-views`；seeds 41–90 固定验证/最终评测。R1 3★ 3/20→C1 10/50（p=0.2905），R2 1/20→C2 7/50（p=0.6128），R3 2/20→C3 7/50（最终 p=0.6128）；三轮都未过 α=0.025/0.05。R1 的 +6pp 没保留到最终 |
