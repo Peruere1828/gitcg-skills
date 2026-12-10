@@ -53,9 +53,14 @@
   **同一组 3 条技能可以在一个关全胜、在另一个关全败**：条数不是主因，选哪几条才是。
 - 结论：top-5 比 top-1 低 6.2pp；top-5 多带的两条 `strategy` 在已强关
   （marjorie/wagner/chefmao）上造成伤害。**学习到的 stage_specific 内容本身是
-  正面的（ss_only +16.7pp，见 2.2）；5 槽 loadout 的通用策略层在稀释它。**
+  正面的（当时记为 ss_only +16.7pp，见 2.2；**晚间复制降为 +8.3pp，且层差异不成立**）。**
 
-### 2.2 层消融：只留 stage_specific（完成，决定性）
+### 2.2 层消融：只留 stage_specific（2026-12-10 上午；结论已被晚间复制修正）
+
+> **2026-12-10 晚更正**：held-out seeds 209–220 的同窗口复制只有 **+8.3pp**
+> （p=0.056），逐关归因与层差异均不复现（同窗口 `top5→ss_only` +2.1pp，
+> p=0.380）。本节 +16.7pp 的幅度与“strategy 层是 drag”的归因作废，
+> 保留为设计记录；见 [`replication_20261210.md`](./replication_20261210.md)。
 
 `scripts/filter_loadouts_by_layer.py` 保留 v6 loadout 里的全部 stage_specific、删掉
 2 条 strategy；同一 12 关 × seeds 201–208（96 对）。
@@ -73,8 +78,9 @@
 | top5 → ss_only | 96 | 46→60 | **+14.6pp** | 11 | 25 | **0.0144** | **0.0288** | +0.146 | +4.9pp |
 | top1 → ss_only | 96 | 52→60 | +8.3pp | 15 | 23 | 0.128 | 0.256 | +0.062 | +2.1pp |
 
-- **empty → ss_only 的单侧 p=0.0098 < 0.025：学习到的 stage_specific 层本身是显著正面的。**
-  top5 → ss_only 也显著（p=0.0144）：5 槽里的 2 条通用 strategy 在压制这个正效应。
+- **empty → ss_only 的单侧 p=0.0098 < 0.025（当时结论）；晚间 held-out 复制为 +8.3pp、
+  p=0.056，同窗口 top5→ss_only +2.1pp（p=0.380）——这两条“显著”都没有复制。**
+  当时的“5 槽 strategy 在压制”归因作废。
 - 逐关（seeds 201–208）：ss_only 的增益在 `timmie +6`、`lan +5`、`buyun +4`、
   `uncletian +3`、`timaeus +3`、`shitou +1`；负项都很小（`chefmao −2`，
   `marjorie/wagner/blanche/irontonguetian` 各 −1）。top5 的 `marjorie −4` 在
@@ -120,6 +126,10 @@ seeds 221–270，50 对，`scripts/package_gate`：
   两个问题叠加：候选质量 + 门禁功效。
 
 ## 4. 结论：学习内容正面，流程/交付负面
+
+> **2026-12-10 晚更正**：本节的 +16.7pp 是 n=96 的向上波动，held-out 复制
+> 为 +8.3pp（p=0.056）；“strategy 层是 drag”也不复现。修订后的量级是
+> **+5–8pp、与交付方式无关**；见 [`replication_20261210.md`](./replication_20261210.md)。
 
 | 问题 | 结论 | 证据 |
 |---|---|---|

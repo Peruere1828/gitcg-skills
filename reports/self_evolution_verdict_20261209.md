@@ -397,6 +397,10 @@ bash scripts/run_ablation.sh          # 16 关 x seeds 201-212: empty, dynamic, 
 `top5 → ss_only` **+2.1pp（p=0.380）**。层差异同样不复现——
 “5 槽 strategy 层是 drag”撤回。
 
+同窗口 placebo（96 对，同 id/条件/长度、跨关换文本）：正确文本 51/96 vs
+placebo 36/96，**+15.6pp（d10=25/d01=10，双侧 p=0.0167）**；placebo 与空库
+不可区分（40/96→36/96，p=0.63）。**增益是内容特异的**，不是文本长度。
+
 **最终判断**：技能库整体有约 **+5–8pp 的弥散小正效应**（top5 / top1 / ss_only
 三种交付同区间）；“+16.7pp 显著为正”“逐关归因”“strategy 层是 drag”均撤回。自进化作为“多轮迭代 + 5 槽整包 +
 50-seed 逐包门禁”的流程仍是负面的——负在交付（strategy 层）与验证设计
