@@ -1,0 +1,14 @@
+top1 first block, seeds 201-208 (n=96)
+stage             empty  top1  top5  d1  d5
+wagner             7/8    5/8    6/8   -2  -1
+marjorie           7/8    6/8    3/8   -1  -4
+chefmao            3/8    2/8    1/8   -1  -2
+shitou             3/8    2/8    4/8   -1  +1
+irontonguetian     6/8    6/8    4/8   +0  -2
+liusu              6/8    7/8    8/8   +1  +2
+blanche            2/8    3/8    2/8   +1  +0
+timaeus            1/8    2/8    0/8   +1  -1
+buyun              2/8    4/8    5/8   +2  +3
+uncletian          3/8    5/8    4/8   +2  +1
+lan                3/8    5/8    4/8   +2  +1
+timmie             1/8    5/8    5/8   +4  +4
