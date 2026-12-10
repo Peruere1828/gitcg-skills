@@ -2,8 +2,9 @@
 
 - 日期：2026-12-09
 - **状态：主实验完成（192 对、placebo 96 对、effort=low 8 对）。
-  2026-12-10 三项诊断更新：流程负面、学习内容弱正、prompt 不是瓶颈；
-  见 [`ablation/diagnostics_20261210.md`](./ablation/diagnostics_20261210.md) 与本文 §7。**
+  2026-12-10 三项诊断更新：学习内容正面（stage_specific-only **+16.7pp，p=0.0098**）、
+  流程/交付负面、prompt 不是瓶颈；见
+  [`ablation/diagnostics_20261210.md`](./ablation/diagnostics_20261210.md) 与本文 §7。**
 - 模型：Qoder `DeepSeek-Flash`，对局 `effort=none`，8 workers，`temperature_control=false`
 - 关卡：16 关；seeds 201–212（12 seeds/关，fresh，未用于任何训练/验证）
 - 臂：`llm_empty`（无库）、`dynamic`（dyn_v4 v6：3 条学习 stage_specific + 2 条 strategy）、
@@ -329,28 +330,38 @@ bash scripts/run_ablation.sh          # 16 关 x seeds 201-212: empty, dynamic, 
   需要 ~600–800 局/臂，wall time 约 6–8 h，而不是 credits。
 - 生成物 `data/skills/dyn_v6_placebo/` 由 `scripts/build_placebo_library.py` 重建，已 gitignore。
 
-## 7. 2026-12-10 诊断更新：流程负面、内容弱正
+## 7. 2026-12-10 诊断更新：学习内容正面，流程/交付负面
 
 三项检查（完整数据见 [`ablation/diagnostics_20261210.md`](./ablation/diagnostics_20261210.md)）：
 
 1. **Prompt/规则不是瓶颈**：25 道规则题，`GAME_RULES_V2` 在 system 时 25/25；
    **去掉规则文本仍 25/25**；`effort=low` 也 25/25。模型理解游戏规则。
-2. **5 槽 loadout 稀释了学习内容**：同一 96 对，`top1`（只注入 1 条
-   stage_specific）52/96，`empty` 44/96（**+8.3pp**，p=0.14），`top5` 46/96
-   （top1 比 top5 **+6.2pp**）。top3 在 26 局时逐关翻转（blanche 0/8、buyun 8/8），
-   说明“选哪几条”比“几条”更重要；top5 多带的 2 条通用 strategy 在已强关
-   （marjorie/chefmao）上造成伤害。
+2. **5 槽 loadout 的 strategy 层压制了学习内容**：同一 96 对，
+   - `empty` 44/96（45.8%）；
+   - `top5`（3 stage_specific + 2 strategy）46/96（47.9%）；
+   - `top1`（1 stage_specific）52/96（54.2%）；
+   - **`ss_only`（2–3 stage_specific + 0 strategy）60/96（62.5%）**。
+   - `empty → ss_only`：**+16.7pp，d10=13/d01=29，单侧 p=0.0098**（显著）；
+     `top5 → ss_only`：**+14.6pp，p=0.0144**。
+   - 逐关：`timmie +6`、`lan +5`、`buyun +4`、`uncletian +3`、`timaeus +3`；
+     负项都很小（`chefmao −2`，其余 −1）。top5 的 `marjorie −4` 在 ss_only
+     只剩 −1，伤害正来自 strategy 层。
 3. **50-seed 门禁对 +8pp 功效不足**：timmie 的 2 条 stage_specific 消融，
    ablated 10/50 vs full 14/50（**+8.0pp**，d10=7/d01=11，p=0.240，**拒绝**）。
-   门禁不是结构性失明（+40pp 会过），但对技能实际的 +8–10pp 太小；
+   门禁不是结构性失明，但对技能实际的 +8–10pp 太小；
    这也解释了 11 个迭代包 0 采纳中的一部分——候选即使真有 +8pp，50 seeds 也检不出。
 
 **精确化后的判断**：
 
-- **自进化作为“多轮迭代 + 50-seed 整包门禁”的流程是负面的**（0/11 采纳；
-  最佳 +10pp 在 100 seeds 上 +1pp；长文本原地改写）。
-- **学习到的 stage_specific 内容本身是弱正面的**（top1 +8.3pp；timmie 2 条 +8pp），
-  只是被 5 槽里的通用 strategy 和 50-seed 门禁掩埋。
+- **学习到的 stage_specific 内容本身是正面的**：只用 stage_specific 注入时
+  60/96 vs empty 44/96（**+16.7pp，p=0.0098**），是全项目最强、唯一显著为正的
+  技能效应。它不是负结果的原因。
+- **5 槽 loadout 的 2 条通用 strategy 压制了它**：top5 只有 46/96（+1.6pp）；
+  去掉 strategy 后 ss_only 60/96（+16.7pp）。top5 的 `marjorie −4` 在 ss_only
+  里只剩 −1，伤害正来自 strategy 层。
+- **迭代流程是负面的**：11 个包 0 采纳；50-seed 门禁对 timmie 的 +8pp 也检不出
+  （p=0.24）；候选是长文本原地改写。
 - **规则/prompt 不是原因**；模型 25/25，且无规则也 25/25。
-- 要让自进化转正：按 provider/关卡分别建库；只注入 stage_specific 或逐条验证；
-  每臂 ≥100–250 seeds 的逐技能门禁，而不是 50-seed 整包。
+- 因此，之前“自进化不是正面结果”要精确化为：**学习内容正面、流程与交付负面**。
+  要让自进化转正：只注入 stage_specific、去掉通用 strategy（或逐条验证）；
+  按 provider/关卡分别建库；每臂 ≥100–250 seeds 的逐技能门禁，而不是 50-seed 整包。

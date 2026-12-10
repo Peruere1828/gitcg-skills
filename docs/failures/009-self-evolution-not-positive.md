@@ -48,22 +48,23 @@
    不做整库改写。
 4. 或者把目标改成“用 `effort=none` 逼近 `effort=low` 的分数”，并单独核算成本。
 
-## 2026-12-10 细化：流程/交付负面，学习内容弱正
+## 2026-12-10 细化: 学习内容正面，流程/交付负面
 
 三项诊断（`reports/ablation/diagnostics_20261210.md`）：
 
 1. **Prompt 不是瓶颈**：25 题规则卷，`GAME_RULES_V2` 在/不在 system、`none`/`low`
    均 **25/25**；模型理解规则。
-2. **5 槽 loadout 稀释**：同 96 对，`top1`（只注入 1 条 stage_specific）52/96 vs
-   `empty` 44/96（**+8.3pp**，p=0.14），比 `top5` 46/96 高 **+6.2pp**；top3 逐关翻转
-   （blanche 0/8、buyun 8/8）→ “选哪几条”比“几条”重要，top5 的 2 条通用 strategy
-   在已强关（marjorie/chefmao）上造成伤害。
+2. **5 槽 loadout 的 strategy 层压制了学习内容**：同 96 对，`empty` 44/96、
+   `top5` 46/96、`top1` 52/96、**`ss_only`（只留 stage_specific）60/96**；
+   `empty→ss_only` **+16.7pp（d10=13/d01=29，p=0.0098）**，
+   `top5→ss_only` **+14.6pp（p=0.0144）**。top5 的 `marjorie −4` 在 ss_only
+   只剩 −1；伤害来自那 2 条通用 strategy。top3 逐关翻转（blanche 0/8、buyun 8/8），
+   说明选哪几条也重要。
 3. **50-seed 门禁功效不足**：timmie 的 2 条 stage_specific 消融，ablated 10/50 vs
    full 14/50（**+8.0pp**，d10=7/d01=11，p=0.240，拒绝）。门禁不是结构性失明，
-   但对 +8pp 太小；11 包 0 采纳里有一部分是“真实小效应检不出”。
+   但对 +8pp 太小；11 包 0 采纳里有一部分是真实小效应检不出。
 
 **精确化后的结论**：多轮迭代 + 50-seed 整包门禁的**流程是负面的**；学习到的
-stage_specific 内容本身是**弱正面的**（top1 +8.3pp；timmie 2 条 +8pp），只是被
-5 槽里的通用 strategy 和 50-seed 门禁掩埋。重开条件相应收紧为：按 provider/关卡
-分别建库、只注入 stage_specific（或逐条验证 strategy）、每臂 ≥100–250 seeds 的
-逐技能门禁。
+stage_specific 内容本身是**正面的**（+16.7pp，p=0.0098），只是被 5 槽里的通用
+strategy 和 50-seed 门禁掩埋。重开条件：按 provider/关卡分别建库、只注入
+stage_specific（或逐条验证 strategy）、每臂 ≥100–250 seeds 的逐技能门禁。

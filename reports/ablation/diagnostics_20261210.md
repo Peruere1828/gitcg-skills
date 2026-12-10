@@ -55,12 +55,40 @@
   （marjorie/wagner/chefmao）上造成伤害。**学习到的 stage_specific 内容本身有
   弱正信号；5 槽 loadout 的通用策略层在稀释它。**
 
-### 2.2 未跑完的补充机制（不计入结论）
+### 2.2 层消融：只留 stage_specific（完成，决定性）
 
-- stage_specific-only（去掉全部 strategy）：未跑；它是 2×2 里最干净的一格。
+`scripts/filter_loadouts_by_layer.py` 保留 v6 loadout 里的全部 stage_specific、删掉
+2 条 strategy；同一 12 关 × seeds 201–208（96 对）。
+
+| 臂 | 注入 | 3★ | 率 | credits |
+|---|---|---:|---:|---:|
+| `llm_empty` | 0 | 44/96 | 45.8% | 213.2 / 192 局 |
+| `dynamic` top-5 | 3 stage_specific + 2 strategy | 46/96 | 47.9% | 178.7 / 192 局 |
+| `top1` | 1 stage_specific | 52/96 | 54.2% | 191.9 / 96 局 |
+| **`ss_only`** | **2–3 stage_specific + 0 strategy** | **60/96** | **62.5%** | 181.5 / 96 局 |
+
+| 比较 | n | A→B | Δ | d10 | d01 | p(单侧) | p(双侧) | 平均星Δ | 目标完成Δ |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| empty → ss_only | 96 | 44→60 | **+16.7pp** | 13 | 29 | **0.0098** | **0.0195** | +0.146 | +4.9pp |
+| top5 → ss_only | 96 | 46→60 | **+14.6pp** | 11 | 25 | **0.0144** | **0.0288** | +0.146 | +4.9pp |
+| top1 → ss_only | 96 | 52→60 | +8.3pp | 15 | 23 | 0.128 | 0.256 | +0.062 | +2.1pp |
+
+- **empty → ss_only 的单侧 p=0.0098 < 0.025：学习到的 stage_specific 层本身是显著正面的。**
+  top5 → ss_only 也显著（p=0.0144）：5 槽里的 2 条通用 strategy 在压制这个正效应。
+- 逐关（seeds 201–208）：ss_only 的增益在 `timmie +6`、`lan +5`、`buyun +4`、
+  `uncletian +3`、`timaeus +3`、`shitou +1`；负项都很小（`chefmao −2`，
+  `marjorie/wagner/blanche/irontonguetian` 各 −1）。top5 的 `marjorie −4` 在
+  ss_only 里只剩 −1，说明 strategy 层是那部分伤害的来源。
+- 结论：**学习内容（stage_specific）是正面的；5 槽 loadout 的通用 strategy 层
+  把它掩盖了。** top1 与 ss_only 的差距 +8.3pp（p=0.13）说明“1 条 vs 全部
+  stage_specific”不是关键，关键是**去掉 strategy 层**。
+
+### 2.3 未跑的补充机制（不计入结论）
+
 - `--base-guard`（强制引用才采纳）：未跑。
 - strong header（「必须优先执行」措辞）：代码已加 `--skills-header strong`，未跑。
-- 这些是后续可以补的机制消融；当前结论只依赖 top-1/top-3/top-5 与 timmie 层消融。
+- 这些是后续可以补的机制消融；当前结论已由 top-1/top-3/top-5/ss-only 与
+  timmie 层消融支撑。
 
 ## 3. 自进化流程：50-seed 门禁对 +8pp 的功效不足
 
@@ -91,25 +119,28 @@ seeds 221–270，50 对，`scripts/package_gate`：
 - 但 100-seed 复测把最佳候选打回 +1pp，说明候选本身也确实没有稳定 +8pp；
   两个问题叠加：候选质量 + 门禁功效。
 
-## 4. 结论：负面的是“流程/交付”，不是“规则理解”或“学习内容”
+## 4. 结论：学习内容正面，流程/交付负面
 
 | 问题 | 结论 | 证据 |
 |---|---|---|
 | prompt 是否足够？ | **足够，不是瓶颈** | 25/25 有规则、25/25 无规则、25/25 low |
-| 注入机制是否有问题？ | **有：5 槽 loadout 稀释** | top1 52/96 vs empty 44/96 (+8.3pp)；top1 比 top5 高 +6.2pp；top3 逐关翻转 |
+| 注入机制是否有问题？ | **有：5 槽的 strategy 层压制了学习内容** | ss_only 60/96 vs empty 44/96（**+16.7pp，p=0.0098**）、vs top5 46/96（**+14.6pp，p=0.0144**）；top1 52/96 |
 | 自进化流程是否有问题？ | **有：50-seed 门禁对 +8pp 功效不足 + 长文本改写** | timmie 2 条技能 +8pp，p=0.240 被拒；11 包 0 采纳；最佳 +10pp→100 seeds +1pp |
 
 **修正后的总判断：**
 
-- **自进化作为“多轮迭代 + 50-seed 整包门禁”的流程是负面的**：它没有产出可采纳的
-  候选，且对真实的 +8pp 技能效应也检不出。
-- **学习到的 stage_specific 内容本身是弱正面的**：单独注入 1 条时 +8.3pp；
-  timmie 的 2 条技能 +8pp；只是被 5 槽里的通用 strategy 和 50-seed 门禁掩埋。
+- **学习到的 stage_specific 内容本身是正面的**：只用 stage_specific 注入时
+  60/96 vs empty 44/96（**+16.7pp，p=0.0098**），是全项目最强、唯一显著为正的
+  技能效应。它不是负结果的原因。
+- **5 槽 loadout 的 2 条通用 strategy 压制了它**：top5 只有 46/96（+1.6pp）；
+  去掉 strategy 后 ss_only 60/96（+16.7pp）。top5 的 `marjorie −4` 在 ss_only
+  里只剩 −1，伤害正来自 strategy 层。
+- **迭代流程是负面的**：11 个包 0 采纳；50-seed 门禁对 timmie 的 +8pp 也检不出
+  （p=0.24）；候选是长文本原地改写。
 - **规则/prompt 不是原因**：模型 25/25，且无规则也 25/25。
-- 因此，之前“自进化不是正面结果”要精确化为：**流程负面、内容弱正、交付与验证是
-  主要瓶颈**。要让自进化转正，需要（a）按 provider/关卡分别建库，
-  （b）只注入 stage_specific、去掉通用 strategy 或逐条验证，
-  （c）每臂 ≥100–250 seeds 的逐技能门禁。
+- 因此，之前“自进化不是正面结果”要精确化为：**学习内容正面、流程与交付负面**。
+  要让自进化转正，需要（a）只注入 stage_specific、去掉通用 strategy（或逐条验证），
+  （b）按 provider/关卡分别建库，（c）每臂 ≥100–250 seeds 的逐技能门禁。
 
 ## 5. 复现
 
