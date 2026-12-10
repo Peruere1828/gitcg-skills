@@ -52,8 +52,8 @@
   极不稳定——`blanche 0/8`、`buyun 8/8`、`chefmao 0/8`、`irontonguetian 2/2`。
   **同一组 3 条技能可以在一个关全胜、在另一个关全败**：条数不是主因，选哪几条才是。
 - 结论：top-5 比 top-1 低 6.2pp；top-5 多带的两条 `strategy` 在已强关
-  （marjorie/wagner/chefmao）上造成伤害。**学习到的 stage_specific 内容本身有
-  弱正信号；5 槽 loadout 的通用策略层在稀释它。**
+  （marjorie/wagner/chefmao）上造成伤害。**学习到的 stage_specific 内容本身是
+  正面的（ss_only +16.7pp，见 2.2）；5 槽 loadout 的通用策略层在稀释它。**
 
 ### 2.2 层消融：只留 stage_specific（完成，决定性）
 
