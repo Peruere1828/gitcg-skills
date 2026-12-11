@@ -255,8 +255,8 @@ GITCG_LLM_BUDGET_USD=... "$PY" -m skillloop.run --group static \
    Qoder run 必须单独口径，不与旧端点数字配对。
 7. **自进化判定（2026-12-10 晚，复制 + placebo 后）**：库 vs 空库是小正效应
    （held-out 209–220：+8.3pp，p=0.056；同窗口 top5：+6.2pp，p=0.157），
-   但**内容特异**（vs 同 id/长度、跨关换文本的 placebo：+15.6pp，p=0.0084；
-   placebo 与空库不可区分）；**层差异（strategy 有无）与逐关归因不复现**
+   但**内容特异**（vs 同 id/长度、跨关换文本的 placebo，两块 240 对：
+   +8.3pp，p=0.047，关聚类 CI [−2.5,+20.8]；placebo 与空库不可区分）；**层差异（strategy 有无）与逐关归因不复现**
    （逐关 r=0.26，top5→ss_only +2.1pp）。11 个 Qoder 包 0 采纳是**验证设计**问题：
    50 seeds/关对 +8–16pp 的功效只有 0.1–0.3。下一步：
    (a) 只注入 stage_specific、每关 1–2 条；
