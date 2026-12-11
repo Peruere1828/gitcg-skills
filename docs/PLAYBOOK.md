@@ -35,7 +35,7 @@
 | 主指标用 `three_star`，不用 `stars==3` | `three_star` = 达成全部目标；`swan` 只有 2 个目标，2 星即达标。v13 的三臂分析若用 `stars==3` 会每臂少算 9 局 |
 | 库的效应按 provider 分别验证，不跨 provider 迁移/配对 | DeepSeek v13 的 +10.6pp（p=0.003）在 Qoder `none` 上只有 +1.6pp（p=0.39/0.78）；Qoder 无 temperature，同 seed 轨迹不锁 |
 | 自进化候选每臂 ≥100–250 seeds；50 seeds 只够检出 ≥15pp | 50 seeds 对 +10pp 的功效约 0.2；最佳 +10pp 候选在 100 seeds 上回落到 +1pp（`reports/self_evolution_verdict_20261209.md`） |
-| 技能内容消融用「同 id/条件/总文本预算、跨关交换 name+description」的 placebo | 同窗口 96 对：正确文本 51/96 vs placebo 36/96（**+15.6pp，双侧 p=0.0167**），placebo 与空库不可区分（40/96→36/96，p=0.63）→ 增益是内容特异的，不是文本长度 |
+| 技能内容消融用「同 id/条件/总文本预算、跨关交换 name+description」的 placebo | 两块合计 240 对：正确文本 125/240 vs placebo 105/240（**+8.3pp，双侧 p=0.047，关聚类 CI [−2.5,+20.8]pp**）；placebo 与空库不可区分（40/96→36/96，p=0.63）→ 增益内容特异、非文本长度。单块 96 对会给 +15.6pp 的高估，placebo 对照也要 ≥240 对 |
 | 先在强推理（low）下测 headroom，再决定是否自进化 | chefmao low 同 seeds empty 8/8 vs dynamic 8/8（d10=d01=0）；库在 low 下没有边际价值，47/50 是推理预算而非技能 |
 | 任何正效应先 held-out + 同窗口复制，再改结论 | 原 ss_only +16.7pp（p=0.0098）→ held-out +8.3pp（p=0.056）；层差 +14.6pp → +2.1pp。两个“显著”都没有复制；先跑复制块，再写 STATUS/PLAN/报告 |
 | 正效应先看关聚类 CI，再看池化 p | 原 ss_only +16.7pp 的池化 p=0.0098，但 12 关聚类 95% CI 是 [−2.1,+35.4]pp；held-out 的 +8.3pp 聚类 CI [+2.1,+14.6]pp。游戏是独立单位，**关才是推广单位**；池化 p 会高估显著性 3–4 倍 |
