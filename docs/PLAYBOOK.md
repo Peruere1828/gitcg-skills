@@ -37,6 +37,8 @@
 | 自进化候选每臂 ≥100–250 seeds；50 seeds 只够检出 ≥15pp | 50 seeds 对 +10pp 的功效约 0.2；最佳 +10pp 候选在 100 seeds 上回落到 +1pp（`reports/self_evolution_verdict_20261209.md`） |
 | 技能内容消融用「同 id/条件/总文本预算、跨关交换 name+description」的 placebo | 两块合计 240 对：正确文本 125/240 vs placebo 105/240（**+8.3pp，双侧 p=0.047，关聚类 CI [−2.5,+20.8]pp**）；placebo 与空库不可区分（40/96→36/96，p=0.63）→ 增益内容特异、非文本长度。单块 96 对会给 +15.6pp 的高估，placebo 对照也要 ≥240 对 |
 | 先在强推理（low）下测 headroom，再决定是否自进化 | chefmao low 同 seeds empty 8/8 vs dynamic 8/8（d10=d01=0）；库在 low 下没有边际价值，47/50 是推理预算而非技能 |
+| 选技能条数/方式：先问“有没有”，再问“选哪条” | 5 臂 144 对/臂：curated 57.6%、random3_a 58.3%、random3_b 53.5%、all40 54.2%，vs 空库 +10…+15pp；选法互差 ≤4pp（合并 −2.3pp，p=0.47）。同一批文本里选哪几条不重要，文本量 3→40 也没有收益 |
+| 随机 3 条是够用的默认 loadout | 与精选重合仅 3/30 槽、文本预算相同，结果 +15.3pp（p=0.002）；不需要逐关精选，也不需要全库注入 |
 | 任何正效应先 held-out + 同窗口复制，再改结论 | 原 ss_only +16.7pp（p=0.0098）→ held-out +8.3pp（p=0.056）；层差 +14.6pp → +2.1pp。两个“显著”都没有复制；先跑复制块，再写 STATUS/PLAN/报告 |
 | 正效应先看关聚类 CI，再看池化 p | 原 ss_only +16.7pp 的池化 p=0.0098，但 12 关聚类 95% CI 是 [−2.1,+35.4]pp；held-out 的 +8.3pp 聚类 CI [+2.1,+14.6]pp。游戏是独立单位，**关才是推广单位**；池化 p 会高估显著性 3–4 倍 |
 | 先做 25 题规则卷，再怀疑 prompt | `GAME_RULES_V2` 在/不在 system、`none`/`low` 均 25/25；模型理解规则，prompt 不是负结果的原因（`scripts/probe_rules.py`） |

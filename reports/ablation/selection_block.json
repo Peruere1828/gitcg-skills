@@ -1,0 +1,62 @@
+{
+  "curated": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 62,
+    "wins_b": 83,
+    "d10": 17,
+    "d01": 38,
+    "delta": 0.1458,
+    "p_one_sided": 0.003228,
+    "p_two_sided": 0.006456,
+    "cluster_ci": [
+      0.041666666666666664,
+      0.25
+    ]
+  },
+  "random3_a": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 62,
+    "wins_b": 84,
+    "d10": 13,
+    "d01": 35,
+    "delta": 0.1528,
+    "p_one_sided": 0.001044,
+    "p_two_sided": 0.002088,
+    "cluster_ci": [
+      0.05555555555555555,
+      0.24305555555555555
+    ]
+  },
+  "random3_b": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 62,
+    "wins_b": 77,
+    "d10": 20,
+    "d01": 35,
+    "delta": 0.1042,
+    "p_one_sided": 0.029032,
+    "p_two_sided": 0.058064,
+    "cluster_ci": [
+      0.020833333333333332,
+      0.1875
+    ]
+  },
+  "all40": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 62,
+    "wins_b": 78,
+    "d10": 22,
+    "d01": 38,
+    "delta": 0.1111,
+    "p_one_sided": 0.025947,
+    "p_two_sided": 0.051894,
+    "cluster_ci": [
+      0.006944444444444444,
+      0.2152777777777778
+    ]
+  }
+}
