@@ -1,0 +1,15 @@
+{
+  "stage": "uncletian",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_wagner_2",
+    "skill_uncletian_2",
+    "skill_shitou"
+  ],
+  "rationale": "random3 seed=a; uncletian",
+  "model": "scripted:selection",
+  "prompt_hash": "c5b549855de0",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

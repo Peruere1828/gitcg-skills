@@ -1,0 +1,15 @@
+{
+  "stage": "timmie",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_blanche",
+    "5_4_1_marjorie",
+    "skill_marjorie"
+  ],
+  "rationale": "random3 seed=b; timmie",
+  "model": "scripted:selection",
+  "prompt_hash": "5d1fa8112e96",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

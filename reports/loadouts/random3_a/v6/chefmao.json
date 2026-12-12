@@ -1,0 +1,15 @@
+{
+  "stage": "chefmao",
+  "deck": "keqing_jihua",
+  "skills": [
+    "strat_mulligan",
+    "strat_dice_economy",
+    "1_marjorie"
+  ],
+  "rationale": "random3 seed=a; chefmao",
+  "model": "scripted:selection",
+  "prompt_hash": "bda5740bdab9",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

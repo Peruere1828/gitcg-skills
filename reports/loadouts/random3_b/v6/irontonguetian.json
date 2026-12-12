@@ -1,0 +1,15 @@
+{
+  "stage": "irontonguetian",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_chefmao",
+    "strat_reaction",
+    "1_marjorie"
+  ],
+  "rationale": "random3 seed=b; irontonguetian",
+  "model": "scripted:selection",
+  "prompt_hash": "e518dd0de218",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

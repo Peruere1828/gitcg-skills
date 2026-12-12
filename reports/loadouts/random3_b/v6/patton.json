@@ -1,0 +1,15 @@
+{
+  "stage": "patton",
+  "deck": "keqing_jihua",
+  "skills": [
+    "strat_equipment_timing",
+    "8_6_chefmao",
+    "buyun_five_round_all_in_tempo_buyun"
+  ],
+  "rationale": "random3 seed=b; patton",
+  "model": "scripted:selection",
+  "prompt_hash": "ade18e97de0f",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

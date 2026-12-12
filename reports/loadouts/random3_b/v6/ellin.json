@@ -1,0 +1,15 @@
+{
+  "stage": "ellin",
+  "deck": "keqing_jihua",
+  "skills": [
+    "strat_protect_low_hp",
+    "strat_burst_timing",
+    "8_6_chefmao"
+  ],
+  "rationale": "random3 seed=b; ellin",
+  "model": "scripted:selection",
+  "prompt_hash": "eb2cab3309cd",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

@@ -161,6 +161,9 @@ class RunSpec:
     # baseline). Anything else raises the reply budget so hidden reasoning cannot
     # truncate the JSON answer.
     reasoning: str = "none"
+    # Mixed thinking: one extra call per round at this effort writes the round
+    # route; action calls stay at ``reasoning``. None/"" keeps the old behaviour.
+    plan_effort: str | None = None
     # Optional per-stage expert-profile overrides (JSON: {"lan": {"setup_rounds": 0}}).
     # Applies to the scripted/era base policy for every group so treatment and
     # control can be compared under the same profile; default off.
@@ -199,6 +202,7 @@ class RunSpec:
             "skills_header": self.skills_header or "default",
             "base_seed": self.base_seed,
             "reasoning": self.reasoning,
+            "plan_effort": self.plan_effort or "none",
             "stage_profiles": (
                 _sha1(Path(self.stage_profiles)) if self.stage_profiles else "none"
             ),
@@ -473,6 +477,8 @@ def build_policy(
             base_guard=spec.base_guard,
             base_guard_strict=spec.base_guard_strict,
             reasoning_effort=reasoning or "none",
+            plan_effort=(spec.plan_effort or None),
+            plan_max_tokens=4096,
             override_kinds=tuple(spec.override_kinds),
             override_stages=tuple(spec.override_stages),
             expert_hint=spec.expert_hint,
@@ -681,6 +687,7 @@ def play_one(payload: dict[str, Any]) -> dict[str, Any]:
         "truncated": record.truncated,
         "seconds": round(elapsed, 2),
         "llm_calls": len(decisions),
+        "plan_calls": sum(1 for d in decisions if int(getattr(d, "http_calls", 1)) > 1),
         "llm_errors": sum(1 for d in decisions if d.error),
         "llm_seconds": round(sum(d.latency for d in decisions), 2),
         "cited_skills": sorted({sid for d in decisions for sid in d.used}),
@@ -1028,6 +1035,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--base-seed", type=int, default=0,
                         help="tie-break seed for the deck expert (diagnostic; rerun scripted "
                              "with the same seed before comparing)")
+    parser.add_argument("--plan-effort", default="",
+                        help="mixed thinking: one extra call per round at this effort "
+                             "writes the round plan into the user prompt; actions stay "
+                             "at --reasoning (default none)")
     parser.add_argument("--reasoning", default="none",
                         help="provider reasoning effort for in-game decisions "
                              "(none/low/medium/high; non-none raises max_tokens to 12288)")
@@ -1117,6 +1128,7 @@ def main(argv: list[str] | None = None) -> int:
         skills_header=args.skills_header,
         base_seed=args.base_seed,
         reasoning=args.reasoning,
+        plan_effort=(args.plan_effort.strip().lower() or None),
         stage_profiles=args.stage_profiles,
     )
     summary = run(spec)

@@ -72,6 +72,15 @@ class AgentConfig:
     # round must refresh the notebook with goal/route/risk/dice, and the user
     # message carries a one-line per-round reminder. Off by default.
     round_plan: bool = False
+    # Mixed thinking ("think once per round, act cheaply"): at the first decision
+    # of every round, spend one extra provider call at ``plan_effort`` to write the
+    # round's route; that text is prepended to the user message of every decision
+    # in the round, while the action calls keep ``reasoning_effort`` (none by
+    # default). ``plan_max_tokens`` must be large enough for hidden reasoning plus
+    # the JSON answer, or a low-effort call returns empty content.
+    plan_effort: str | None = None
+    plan_max_tokens: int = 4096
+    plan_max_chars: int = 240
     # Base guard: only let the model's choice stand when it cites at least one
     # injected skill; otherwise fall back to the deck expert. Off by default.
     base_guard: bool = False
@@ -264,6 +273,11 @@ class SkillAgentPolicy:
         # Last round for which the round-plan reminder was emitted. ``-1`` means
         # no decision yet, so the first decision always gets the reminder.
         self._last_plan_round: int | None = -1
+        # Mixed-thinking state: the plan for the current round, and the number of
+        # extra plan calls issued this game (recorded in the row).
+        self._plan_text: str = ""
+        self._plan_round: int | None = None
+        self.plan_calls: int = 0
         # Public, own-seat-only log of what both sides did between decisions.
         # It is per-game working memory like the scratchpad: never persisted.
         self.history = MatchHistory()
@@ -382,6 +396,41 @@ class SkillAgentPolicy:
                 return True
         return False
 
+    def _think_round_plan(self, system: dict[str, str], user: dict[str, str], round_number: int) -> str:
+        """One extra call at ``plan_effort``: write this round's route.
+
+        The reply is free text or ``{"plan": "..."}``; it is flattened to one line
+        so a multi-line answer cannot restructure the next prompt. Any failure
+        returns ``""`` and the decision proceeds without a plan.
+        """
+        instruction = (
+            f"先思考第{round_number}轮的整体路线（≤{self.config.plan_max_chars}字）："
+            "本轮目标、推进路线、下一轮风险、留骰。只输出 JSON：{\"plan\": \"...\"}\n\n"
+        )
+        plan_user = {**user, "content": instruction + user["content"]}
+        self.plan_calls += 1
+        try:
+            raw = self.client.chat(
+                [system, plan_user],
+                max_tokens=self.config.plan_max_tokens,
+                temperature=self.config.temperature,
+                response_format_json=True,
+                model=self.config.model,
+                reasoning_effort=self.config.plan_effort,
+            )
+        except Exception:
+            return ""
+        if not raw:
+            return ""
+        parsed = extract_json_object(raw)
+        text = ""
+        if isinstance(parsed, dict) and isinstance(parsed.get("plan"), str):
+            text = parsed["plan"]
+        if not text:
+            text = str(raw)
+        text = " ".join(text.split())
+        return text[: self.config.plan_max_chars]
+
     # -- policy ---------------------------------------------------------------
     def choose(self, built: BuiltDecisionContext) -> int:
         # Every early return below keeps the base/script choice; only the branch
@@ -436,6 +485,24 @@ class SkillAgentPolicy:
                     )
                     self._last_plan_round = round_number
             user = {**user, "content": board + user["content"]}
+        plan_called = False
+        if self.config.plan_effort:
+            round_number = 0
+            view = getattr(context, "player_view", None)
+            if view is not None:
+                round_number = int(getattr(view, "round_number", 0) or 0)
+            if round_number != self._plan_round:
+                plan_called = True
+                self._plan_text = ""          # a stale route is worse than none
+                plan = self._think_round_plan(system, user, round_number)
+                self._plan_round = round_number
+                if plan:
+                    self._plan_text = plan
+            if self._plan_text:
+                user = {
+                    **user,
+                    "content": f"第{round_number}轮既定路线：{self._plan_text}\n\n" + user["content"],
+                }
         started = time.perf_counter()
         set_trace_context(
             stage=str(self.task.stage),
@@ -496,7 +563,7 @@ class SkillAgentPolicy:
             error=error,
             latency=latency,
             system_hash=self._system_hash,
-            http_calls=1,
+            http_calls=2 if plan_called else 1,
             note=note,
             scratchpad_chars=len(self._scratchpad),
             guarded=guarded,

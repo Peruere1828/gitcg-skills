@@ -1,0 +1,15 @@
+{
+  "stage": "blanche",
+  "deck": "keqing_shuanghuo",
+  "skills": [
+    "r1_0_wagner",
+    "r1_blanche",
+    "skill_lan"
+  ],
+  "rationale": "random3 seed=a; blanche",
+  "model": "scripted:selection",
+  "prompt_hash": "462e8ee4eb9e",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

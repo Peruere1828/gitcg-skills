@@ -1,0 +1,15 @@
+{
+  "stage": "swan",
+  "deck": "keqing_jihua",
+  "skills": [
+    "5_irontonguetian",
+    "buyun_geo_reaction_two_hits_buyun",
+    "1_timaeus"
+  ],
+  "rationale": "random3 seed=a; swan",
+  "model": "scripted:selection",
+  "prompt_hash": "042c1b86f9ba",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

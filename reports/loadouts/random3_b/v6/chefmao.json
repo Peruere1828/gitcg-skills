@@ -1,0 +1,15 @@
+{
+  "stage": "chefmao",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_irontonguetian",
+    "skill_blanche_2",
+    "strat_focus_fire"
+  ],
+  "rationale": "random3 seed=b; chefmao",
+  "model": "scripted:selection",
+  "prompt_hash": "bda5740bdab9",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

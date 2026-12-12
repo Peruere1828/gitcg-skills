@@ -1,0 +1,15 @@
+{
+  "stage": "wagner",
+  "deck": "nvpu_shuangyan_era",
+  "skills": [
+    "skill_chefmao_2",
+    "skill_chefmao",
+    "strat_mulligan"
+  ],
+  "rationale": "random3 seed=a; wagner",
+  "model": "scripted:selection",
+  "prompt_hash": "18f82af3fc4a",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

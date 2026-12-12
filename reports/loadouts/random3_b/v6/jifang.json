@@ -1,0 +1,15 @@
+{
+  "stage": "jifang",
+  "deck": "keqing_jihua",
+  "skills": [
+    "buyun_geo_reaction_two_hits_buyun",
+    "skill_shitou",
+    "skill_lan"
+  ],
+  "rationale": "random3 seed=b; jifang",
+  "model": "scripted:selection",
+  "prompt_hash": "9c329d924c4e",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

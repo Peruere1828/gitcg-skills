@@ -1,0 +1,15 @@
+{
+  "stage": "timaeus",
+  "deck": "keqing_shuanghuo",
+  "skills": [
+    "strat_reaction",
+    "r1_0_wagner",
+    "skill_timaeus"
+  ],
+  "rationale": "random3 seed=b; timaeus",
+  "model": "scripted:selection",
+  "prompt_hash": "835e8480ace9",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

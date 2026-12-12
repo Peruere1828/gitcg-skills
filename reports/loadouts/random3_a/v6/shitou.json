@@ -1,0 +1,15 @@
+{
+  "stage": "shitou",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_wagner",
+    "strat_reaction",
+    "skill_marjorie"
+  ],
+  "rationale": "random3 seed=a; shitou",
+  "model": "scripted:selection",
+  "prompt_hash": "07602a77791e",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

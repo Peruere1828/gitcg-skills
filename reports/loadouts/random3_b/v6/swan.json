@@ -1,0 +1,15 @@
+{
+  "stage": "swan",
+  "deck": "keqing_jihua",
+  "skills": [
+    "strat_reaction",
+    "skill_blanche_2",
+    "7_lan"
+  ],
+  "rationale": "random3 seed=b; swan",
+  "model": "scripted:selection",
+  "prompt_hash": "042c1b86f9ba",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

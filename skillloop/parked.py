@@ -756,6 +756,7 @@ class ParkedRunner:
             "truncated": bool(task.truncated),
             "seconds": round(time.perf_counter() - task.started, 2),
             "llm_calls": task.calls,
+            "plan_calls": 0,
             "llm_errors": task.errors,
             "llm_seconds": round(task.llm_seconds, 2),
             "cited_skills": sorted(task.used),

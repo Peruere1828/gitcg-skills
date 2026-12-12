@@ -1,0 +1,15 @@
+{
+  "stage": "jifang",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_wagner_2",
+    "5_irontonguetian",
+    "strat_burst_timing"
+  ],
+  "rationale": "random3 seed=a; jifang",
+  "model": "scripted:selection",
+  "prompt_hash": "9c329d924c4e",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

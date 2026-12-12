@@ -1,0 +1,15 @@
+{
+  "stage": "marjorie",
+  "deck": "linghua_yongdong",
+  "skills": [
+    "skill_chefmao_2",
+    "skill_shitou_2",
+    "skill_marjorie"
+  ],
+  "rationale": "random3 seed=b; marjorie",
+  "model": "scripted:selection",
+  "prompt_hash": "5b38408b910e",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

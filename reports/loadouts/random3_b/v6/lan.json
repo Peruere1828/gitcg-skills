@@ -1,0 +1,15 @@
+{
+  "stage": "lan",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_wagner",
+    "skill_chefmao",
+    "skill_liusu"
+  ],
+  "rationale": "random3 seed=b; lan",
+  "model": "scripted:selection",
+  "prompt_hash": "975bf418300c",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

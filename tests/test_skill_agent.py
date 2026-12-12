@@ -782,3 +782,61 @@ def test_run_match_records_decider_per_request_type():
     assert by_type.get("reroll_dice") == {"script"}
     # The attribution survives the dataclass/asdict projection.
     assert asdict_decision(record.decisions[0])["decider"] in ("llm", "script")
+
+
+# -- mixed thinking: one plan call per round --------------------------------
+def test_plan_effort_issues_one_call_per_round_and_injects_plan():
+    client = _FakeClient(['{"plan": "先铺场，R2 再爆发"}', '{"choice": 1}', '{"choice": 2}'])
+    agent = _agent(client, plan_effort="low")
+    agent.choose(_built(3))
+    agent.choose(_built(3))
+    assert len(client.calls) == 3                      # one plan + two actions
+    assert client.kwargs[0]["reasoning_effort"] == "low"
+    assert client.kwargs[1]["reasoning_effort"] == "none"
+    assert client.kwargs[2]["reasoning_effort"] == "none"
+    assert "第0轮既定路线：先铺场，R2 再爆发" in client.calls[1][1]["content"]
+    assert "第0轮既定路线：先铺场，R2 再爆发" in client.calls[2][1]["content"]
+    assert agent.decisions[0].http_calls == 2
+    assert agent.decisions[1].http_calls == 1
+    assert agent.plan_calls == 1
+
+
+def test_plan_effort_replans_when_round_changes():
+    client = _FakeClient(
+        ['{"plan": "R1 路线"}', '{"choice": 0}', '{"plan": "R2 路线"}', '{"choice": 0}']
+    )
+    agent = _agent(client, plan_effort="low")
+    agent.choose(_built(3))
+    agent._plan_round = -1        # the next decision belongs to a new round
+    agent.choose(_built(3))
+    assert len(client.calls) == 4
+    assert "R2 路线" in client.calls[3][1]["content"]
+    assert agent.plan_calls == 2
+
+
+def test_plan_effort_off_keeps_the_cheap_prompt():
+    client = _FakeClient('{"choice": 1}')
+    agent = _agent(client)
+    agent.choose(_built(3))
+    assert len(client.calls) == 1
+    assert client.kwargs[0]["reasoning_effort"] == "none"
+    assert "既定路线" not in client.calls[0][1]["content"]
+    assert agent.plan_calls == 0
+
+
+def test_plan_failure_falls_back_to_no_plan():
+    client = _FakeClient([None, '{"choice": 2}'])
+    agent = _agent(client, plan_effort="low")
+    code = agent.choose(_built(3))
+    assert code == 102
+    assert agent.plan_calls == 1
+    assert "既定路线" not in client.calls[1][1]["content"]
+
+
+def test_plan_text_is_flattened_and_capped():
+    client = _FakeClient(['{"plan": "第一行\\n第二行  ' + "x" * 400 + '"}', '{"choice": 0}'])
+    agent = _agent(client, plan_effort="low", plan_max_chars=20)
+    agent.choose(_built(3))
+    plan_line = client.calls[1][1]["content"].splitlines()[0]
+    assert plan_line.startswith("第0轮既定路线：第一行 第二行")
+    assert len(plan_line) <= len("第0轮既定路线：") + 20

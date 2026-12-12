@@ -1,0 +1,15 @@
+{
+  "stage": "timaeus",
+  "deck": "keqing_shuanghuo",
+  "skills": [
+    "buyun_cryo_shield_geo_strip_and_burst_buyun",
+    "skill_blanche_2",
+    "skill_wagner_2"
+  ],
+  "rationale": "random3 seed=a; timaeus",
+  "model": "scripted:selection",
+  "prompt_hash": "835e8480ace9",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

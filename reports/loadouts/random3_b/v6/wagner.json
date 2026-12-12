@@ -1,0 +1,15 @@
+{
+  "stage": "wagner",
+  "deck": "nvpu_shuangyan_era",
+  "skills": [
+    "strat_protect_low_hp",
+    "skill_irontonguetian_2",
+    "strat_focus_fire"
+  ],
+  "rationale": "random3 seed=b; wagner",
+  "model": "scripted:selection",
+  "prompt_hash": "18f82af3fc4a",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

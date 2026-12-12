@@ -1,0 +1,15 @@
+{
+  "stage": "timmie",
+  "deck": "keqing_jihua",
+  "skills": [
+    "skill_irontonguetian_2",
+    "strat_burst_timing",
+    "strat_protect_low_hp"
+  ],
+  "rationale": "random3 seed=a; timmie",
+  "model": "scripted:selection",
+  "prompt_hash": "5d1fa8112e96",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

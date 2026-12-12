@@ -1,0 +1,15 @@
+{
+  "stage": "liusu",
+  "deck": "keqing_jihua",
+  "skills": [
+    "1_timaeus",
+    "8_6_chefmao",
+    "skill_irontonguetian"
+  ],
+  "rationale": "random3 seed=a; liusu",
+  "model": "scripted:selection",
+  "prompt_hash": "2b120e9d2561",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

@@ -1,0 +1,15 @@
+{
+  "stage": "buyun",
+  "deck": "nvpu_shuangyan_era",
+  "skills": [
+    "7_lan",
+    "skill_liusu",
+    "skill_liusu_2"
+  ],
+  "rationale": "random3 seed=a; buyun",
+  "model": "scripted:selection",
+  "prompt_hash": "fc619b7bd27c",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}

@@ -1,0 +1,15 @@
+{
+  "stage": "shitou",
+  "deck": "keqing_jihua",
+  "skills": [
+    "buyun_cryo_shield_geo_strip_and_burst_buyun",
+    "skill_blanche",
+    "strat_equipment_timing"
+  ],
+  "rationale": "random3 seed=b; shitou",
+  "model": "scripted:selection",
+  "prompt_hash": "07602a77791e",
+  "fallback": false,
+  "library_version": 6,
+  "engine_lock": "d3961dd5d34d"
+}
