@@ -1,0 +1,47 @@
+{
+  "round_plan": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 81,
+    "wins_b": 85,
+    "d10": 20,
+    "d01": 24,
+    "delta": 0.0278,
+    "p_one_sided": 0.325794,
+    "p_two_sided": 0.651588,
+    "cluster_ci": [
+      -0.04861111111111111,
+      0.10416666666666667
+    ]
+  },
+  "plan_low": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 81,
+    "wins_b": 121,
+    "d10": 7,
+    "d01": 47,
+    "delta": 0.2778,
+    "p_one_sided": 0.0,
+    "p_two_sided": 0.0,
+    "cluster_ci": [
+      0.2222222222222222,
+      0.3402777777777778
+    ]
+  },
+  "low": {
+    "stage": "blanche",
+    "n": 144,
+    "wins_a": 81,
+    "wins_b": 141,
+    "d10": 0,
+    "d01": 60,
+    "delta": 0.4167,
+    "p_one_sided": 0.0,
+    "p_two_sided": 0.0,
+    "cluster_ci": [
+      0.2986111111111111,
+      0.5347222222222222
+    ]
+  }
+}
