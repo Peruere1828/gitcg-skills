@@ -1,0 +1,461 @@
+{
+  "ref": "plain",
+  "arms_order": [
+    "plain",
+    "round_plan",
+    "plan_low",
+    "plan_low_empty",
+    "empty"
+  ],
+  "common_pairs": 72,
+  "arms": {
+    "plain": {
+      "name": "plain",
+      "path": "data/runs/hy4/curated.jsonl",
+      "n": 72,
+      "three_star": 43,
+      "rate": 0.5972222222222222,
+      "wilson": [
+        0.4818046137128726,
+        0.702790647990467
+      ],
+      "mean_stars": 2.3333333333333335,
+      "mean_rounds": 4.597222222222222,
+      "cost_usd_total": 0.377893,
+      "cost_usd_per_game": 0.0052485138888888885,
+      "seconds_total": 4505.41,
+      "seconds_per_game": 62.57513888888889,
+      "llm_seconds_total": 4400.79,
+      "llm_seconds_per_game": 61.122083333333336,
+      "llm_calls_total": 1625.0,
+      "llm_calls_per_game": 22.569444444444443,
+      "plan_calls_total": 0.0,
+      "plan_calls_per_game": 0.0,
+      "llm_errors": 0,
+      "models": [
+        "hy4-flash"
+      ],
+      "providers": [
+        "opencode_go"
+      ],
+      "raw_rows": 144,
+      "invalid_error": 0,
+      "invalid_truncated": 0,
+      "invalid_rows": 0,
+      "dropped_not_common": 72
+    },
+    "round_plan": {
+      "name": "round_plan",
+      "path": "data/runs/hy4/round_plan.jsonl",
+      "n": 72,
+      "three_star": 52,
+      "rate": 0.7222222222222222,
+      "wilson": [
+        0.6095334868037199,
+        0.8123985399467706
+      ],
+      "mean_stars": 2.5,
+      "mean_rounds": 4.486111111111111,
+      "cost_usd_total": 0.452569,
+      "cost_usd_per_game": 0.006285680555555556,
+      "seconds_total": 5002.79,
+      "seconds_per_game": 69.48319444444445,
+      "llm_seconds_total": 4901.82,
+      "llm_seconds_per_game": 68.08083333333333,
+      "llm_calls_total": 1561.0,
+      "llm_calls_per_game": 21.680555555555557,
+      "plan_calls_total": 0.0,
+      "plan_calls_per_game": 0.0,
+      "llm_errors": 0,
+      "models": [
+        "hy4-flash"
+      ],
+      "providers": [
+        "opencode_go"
+      ],
+      "raw_rows": 144,
+      "invalid_error": 0,
+      "invalid_truncated": 0,
+      "invalid_rows": 0,
+      "dropped_not_common": 72
+    },
+    "plan_low": {
+      "name": "plan_low",
+      "path": "data/runs/hy4/plan_low.jsonl",
+      "n": 72,
+      "three_star": 54,
+      "rate": 0.75,
+      "wilson": [
+        0.6390627413475594,
+        0.8356107887467423
+      ],
+      "mean_stars": 2.611111111111111,
+      "mean_rounds": 4.291666666666667,
+      "cost_usd_total": 1.033968,
+      "cost_usd_per_game": 0.014360666666666667,
+      "seconds_total": 17438.18,
+      "seconds_per_game": 242.19694444444445,
+      "llm_seconds_total": 5022.15,
+      "llm_seconds_per_game": 69.75208333333333,
+      "llm_calls_total": 1597.0,
+      "llm_calls_per_game": 22.180555555555557,
+      "plan_calls_total": 377.0,
+      "plan_calls_per_game": 5.236111111111111,
+      "llm_errors": 0,
+      "models": [
+        "hy4-flash"
+      ],
+      "providers": [
+        "opencode_go"
+      ],
+      "raw_rows": 72,
+      "invalid_error": 0,
+      "invalid_truncated": 0,
+      "invalid_rows": 0,
+      "dropped_not_common": 0
+    },
+    "plan_low_empty": {
+      "name": "plan_low_empty",
+      "path": "data/runs/hy4/plan_low_empty.jsonl",
+      "n": 72,
+      "three_star": 38,
+      "rate": 0.5277777777777778,
+      "wilson": [
+        0.4140046953345256,
+        0.6387368080092856
+      ],
+      "mean_stars": 2.361111111111111,
+      "mean_rounds": 4.611111111111111,
+      "cost_usd_total": 1.035839,
+      "cost_usd_per_game": 0.014386652777777778,
+      "seconds_total": 18413.17,
+      "seconds_per_game": 255.73847222222219,
+      "llm_seconds_total": 5018.01,
+      "llm_seconds_per_game": 69.69458333333334,
+      "llm_calls_total": 1621.0,
+      "llm_calls_per_game": 22.51388888888889,
+      "plan_calls_total": 402.0,
+      "plan_calls_per_game": 5.583333333333333,
+      "llm_errors": 0,
+      "models": [
+        "hy4-flash"
+      ],
+      "providers": [
+        "opencode_go"
+      ],
+      "raw_rows": 72,
+      "invalid_error": 0,
+      "invalid_truncated": 0,
+      "invalid_rows": 0,
+      "dropped_not_common": 0
+    },
+    "empty": {
+      "name": "empty",
+      "path": "data/runs/hy4/empty.jsonl",
+      "n": 72,
+      "three_star": 39,
+      "rate": 0.5416666666666666,
+      "wilson": [
+        0.42739664196707616,
+        0.6517156130486407
+      ],
+      "mean_stars": 2.2777777777777777,
+      "mean_rounds": 4.638888888888889,
+      "cost_usd_total": 0.417495,
+      "cost_usd_per_game": 0.005798541666666667,
+      "seconds_total": 4536.88,
+      "seconds_per_game": 63.01222222222222,
+      "llm_seconds_total": 4430.86,
+      "llm_seconds_per_game": 61.53972222222222,
+      "llm_calls_total": 1607.0,
+      "llm_calls_per_game": 22.319444444444443,
+      "plan_calls_total": 0.0,
+      "plan_calls_per_game": 0.0,
+      "llm_errors": 0,
+      "models": [
+        "hy4-flash"
+      ],
+      "providers": [
+        "opencode_go"
+      ],
+      "raw_rows": 144,
+      "invalid_error": 0,
+      "invalid_truncated": 0,
+      "invalid_rows": 0,
+      "dropped_not_common": 72
+    }
+  },
+  "comparisons": [
+    {
+      "pair": "plain:round_plan",
+      "a": "plain",
+      "b": "round_plan",
+      "n": 72,
+      "wins_a": 43,
+      "wins_b": 52,
+      "delta": 0.125,
+      "delta_pp": 12.5,
+      "d10": 2,
+      "d01": 11,
+      "p_one_sided": 0.01123046875,
+      "p_two_sided": 0.0224609375,
+      "cluster_ci": [
+        0.041666666666666664,
+        0.2222222222222222
+      ],
+      "cluster_ci_pp": [
+        4.166666666666666,
+        22.22222222222222
+      ],
+      "note": "delta/CI = rate(round_plan) - rate(plain); d10 = plain wins & round_plan loses; d01 = round_plan wins & plain loses; p(one-sided) tests H1: round_plan > plain"
+    },
+    {
+      "pair": "plain:plan_low",
+      "a": "plain",
+      "b": "plan_low",
+      "n": 72,
+      "wins_a": 43,
+      "wins_b": 54,
+      "delta": 0.1527777777777778,
+      "delta_pp": 15.277777777777779,
+      "d10": 4,
+      "d01": 15,
+      "p_one_sided": 0.00960540771484375,
+      "p_two_sided": 0.0192108154296875,
+      "cluster_ci": [
+        0.027777777777777776,
+        0.3055555555555556
+      ],
+      "cluster_ci_pp": [
+        2.7777777777777777,
+        30.555555555555557
+      ],
+      "note": "delta/CI = rate(plan_low) - rate(plain); d10 = plain wins & plan_low loses; d01 = plan_low wins & plain loses; p(one-sided) tests H1: plan_low > plain"
+    },
+    {
+      "pair": "round_plan:plan_low",
+      "a": "round_plan",
+      "b": "plan_low",
+      "n": 72,
+      "wins_a": 52,
+      "wins_b": 54,
+      "delta": 0.027777777777777776,
+      "delta_pp": 2.7777777777777777,
+      "d10": 5,
+      "d01": 7,
+      "p_one_sided": 0.38720703125,
+      "p_two_sided": 0.7744140625,
+      "cluster_ci": [
+        -0.041666666666666664,
+        0.1111111111111111
+      ],
+      "cluster_ci_pp": [
+        -4.166666666666666,
+        11.11111111111111
+      ],
+      "note": "delta/CI = rate(plan_low) - rate(round_plan); d10 = round_plan wins & plan_low loses; d01 = plan_low wins & round_plan loses; p(one-sided) tests H1: plan_low > round_plan"
+    },
+    {
+      "pair": "plan_low:plan_low_empty",
+      "a": "plan_low",
+      "b": "plan_low_empty",
+      "n": 72,
+      "wins_a": 54,
+      "wins_b": 38,
+      "delta": -0.2222222222222222,
+      "delta_pp": -22.22222222222222,
+      "d10": 22,
+      "d01": 6,
+      "p_one_sided": 0.9995438829064369,
+      "p_two_sided": 0.0037191659212112427,
+      "cluster_ci": [
+        -0.375,
+        -0.09722222222222222
+      ],
+      "cluster_ci_pp": [
+        -37.5,
+        -9.722222222222223
+      ],
+      "note": "delta/CI = rate(plan_low_empty) - rate(plan_low); d10 = plan_low wins & plan_low_empty loses; d01 = plan_low_empty wins & plan_low loses; p(one-sided) tests H1: plan_low_empty > plan_low"
+    },
+    {
+      "pair": "plain:empty",
+      "a": "plain",
+      "b": "empty",
+      "n": 72,
+      "wins_a": 43,
+      "wins_b": 39,
+      "delta": -0.05555555555555555,
+      "delta_pp": -5.555555555555555,
+      "d10": 12,
+      "d01": 8,
+      "p_one_sided": 0.8684120178222656,
+      "p_two_sided": 0.5034446716308594,
+      "cluster_ci": [
+        -0.18055555555555555,
+        0.08333333333333333
+      ],
+      "cluster_ci_pp": [
+        -18.055555555555554,
+        8.333333333333332
+      ],
+      "note": "delta/CI = rate(empty) - rate(plain); d10 = plain wins & empty loses; d01 = empty wins & plain loses; p(one-sided) tests H1: empty > plain"
+    },
+    {
+      "pair": "empty:plan_low_empty",
+      "a": "empty",
+      "b": "plan_low_empty",
+      "n": 72,
+      "wins_a": 39,
+      "wins_b": 38,
+      "delta": -0.013888888888888888,
+      "delta_pp": -1.3888888888888888,
+      "d10": 11,
+      "d01": 10,
+      "p_one_sided": 0.6681880950927734,
+      "p_two_sided": 1.0,
+      "cluster_ci": [
+        -0.1527777777777778,
+        0.125
+      ],
+      "cluster_ci_pp": [
+        -15.277777777777779,
+        12.5
+      ],
+      "note": "delta/CI = rate(plan_low_empty) - rate(empty); d10 = empty wins & plan_low_empty loses; d01 = plan_low_empty wins & empty loses; p(one-sided) tests H1: plan_low_empty > empty"
+    }
+  ],
+  "per_stage": {
+    "blanche": {
+      "n": 6,
+      "three_star": {
+        "plain": 2,
+        "round_plan": 3,
+        "plan_low": 2,
+        "plan_low_empty": 2,
+        "empty": 0
+      }
+    },
+    "buyun": {
+      "n": 6,
+      "three_star": {
+        "plain": 6,
+        "round_plan": 6,
+        "plan_low": 6,
+        "plan_low_empty": 3,
+        "empty": 5
+      }
+    },
+    "chefmao": {
+      "n": 6,
+      "three_star": {
+        "plain": 1,
+        "round_plan": 1,
+        "plan_low": 2,
+        "plan_low_empty": 1,
+        "empty": 0
+      }
+    },
+    "irontonguetian": {
+      "n": 6,
+      "three_star": {
+        "plain": 5,
+        "round_plan": 6,
+        "plan_low": 6,
+        "plan_low_empty": 5,
+        "empty": 6
+      }
+    },
+    "lan": {
+      "n": 6,
+      "three_star": {
+        "plain": 5,
+        "round_plan": 6,
+        "plan_low": 6,
+        "plan_low_empty": 5,
+        "empty": 4
+      }
+    },
+    "liusu": {
+      "n": 6,
+      "three_star": {
+        "plain": 4,
+        "round_plan": 6,
+        "plan_low": 6,
+        "plan_low_empty": 5,
+        "empty": 6
+      }
+    },
+    "marjorie": {
+      "n": 6,
+      "three_star": {
+        "plain": 3,
+        "round_plan": 4,
+        "plan_low": 5,
+        "plan_low_empty": 3,
+        "empty": 2
+      }
+    },
+    "shitou": {
+      "n": 6,
+      "three_star": {
+        "plain": 5,
+        "round_plan": 6,
+        "plan_low": 5,
+        "plan_low_empty": 3,
+        "empty": 4
+      }
+    },
+    "timaeus": {
+      "n": 6,
+      "three_star": {
+        "plain": 1,
+        "round_plan": 4,
+        "plan_low": 6,
+        "plan_low_empty": 1,
+        "empty": 4
+      }
+    },
+    "timmie": {
+      "n": 6,
+      "three_star": {
+        "plain": 3,
+        "round_plan": 3,
+        "plan_low": 3,
+        "plan_low_empty": 3,
+        "empty": 3
+      }
+    },
+    "uncletian": {
+      "n": 6,
+      "three_star": {
+        "plain": 6,
+        "round_plan": 5,
+        "plan_low": 5,
+        "plan_low_empty": 4,
+        "empty": 4
+      }
+    },
+    "wagner": {
+      "n": 6,
+      "three_star": {
+        "plain": 2,
+        "round_plan": 2,
+        "plan_low": 2,
+        "plan_low_empty": 3,
+        "empty": 1
+      }
+    }
+  },
+  "totals": {
+    "arms": 5,
+    "games": 360,
+    "cost_usd": 3.317764,
+    "seconds": 49896.43,
+    "llm_seconds": 23773.629999999997,
+    "llm_calls": 8011.0,
+    "plan_calls": 779.0,
+    "llm_errors": 0,
+    "invalid_rows": 0
+  }
+}

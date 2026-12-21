@@ -175,6 +175,18 @@ r1 在训练块 +4 局、评测块 −2 局（样本内乐观）。
 固定 20 训练 / 50 验证 × 3 轮见 [`../reports/qoder_fixed20_fixed50_3rounds_20261203.md`](../reports/qoder_fixed20_fixed50_3rounds_20261203.md)；
 skill 历史 + 长技能 3 轮见 [`../reports/qoder_history_longskill_3rounds_20261203.md`](../reports/qoder_history_longskill_3rounds_20261203.md)。
 
+### 4.3 OpenCode Go hy4-flash 复现（2026-12-21）
+
+| 项 | 状态 |
+|---|---|
+| 配置 | 模型 `hy4-flash` / provider `opencode_go` / `temperature=0`（`temperature_control=true`）；12 个有 stage_specific 的关卡；主块 seeds 241–252，n=144/臂（0 error / 0 truncated）；`plan_low` seeds 241–246，n=72；`low` seeds 241–242，n=24（`low` 9.2%、`low_empty` 11.2% LLM 调用错误）；主实验 1632 局约 $12.68 |
+| 产物 | 报告 [`../reports/hy4_replication_20261221.md`](../reports/hy4_replication_20261221.md)、聚合 `reports/hy4/`、驱动 `scripts/run_hy4_replication.sh`、汇总 `scripts/summarize_hy4.py` |
+| 规则卷 | 含规则 25/25、with/low 25/25、不含规则 20/25 |
+| 3★（n=144/臂） | scripted 46.5%（67/144）、`empty` 56.9%（82/144）、`static` 48.6%（70/144）、`curated` 61.8%（89/144）、`top5` 68.8%（99/144）、`placebo` 63.2%（91/144）、`random3_a` 63.9%（92/144）、`random3_b` 58.3%（84/144）、`all40` 65.3%（94/144）、`round_plan` 69.4%（100/144） |
+| 配对结果 | `empty→top5` +11.8pp（p=0.019，关聚类 CI [+2.8,+20.1]）；`curated→static` −13.2pp（p=0.011）；`curated→placebo` +1.4pp ns；选法间互差 ns；`plan_low` vs `plain` +15.3pp（p=0.019，n=72）；`plan_low` vs `plan_low_empty` +22.2pp（p=0.0037，n=72）；`low` vs `plain` +29.2pp（p=0.016，n=24）；`round_plan` vs `curated` 全 144 +7.6pp（p=0.061）、6 种子 +12.5pp（p=0.022）；`low` vs `low_empty` +4.2pp ns |
+
+**结论**：选法与思考主效应方向复现；技能文本增益减弱且内容特异性未复现；`round_plan` 出现正信号、`plan_low` 仍保留技能优势（非替代）；按 provider 分别验证。
+
 ## 5. 运行命令（当前有效）
 
 ```sh
