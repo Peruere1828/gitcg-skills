@@ -1,10 +1,10 @@
-# 历次实验最终结论总表（截至 2026-12-13）
+# 历次实验最终结论总表（截至 2026-12-21）
 
-> 整理日期：2026-12-20。本文汇总仓库内各类实验的方法、对比数据、分析、结论与局限性；
+> 整理日期：2026-12-21。本文汇总仓库内各类实验的方法、对比数据、分析、结论与局限性；
 > 当前状态以 [`../docs/STATUS.md`](../docs/STATUS.md) 为准，
 > 评测口径以 [`../docs/EVAL_PROTOCOL.md`](../docs/EVAL_PROTOCOL.md) 为准，
-> 决策记录见 [`../PLAN.md`](../PLAN.md) §0（D1–D29）。
-> 阅读原则：跨 provider 分别验证（DeepSeek 端点与 Qoder `DeepSeek-Flash` 不直接配对）；
+> 决策记录见 [`../PLAN.md`](../PLAN.md) §0（D1–D30）。
+> 阅读原则：跨 provider 分别验证（DeepSeek 端点、Qoder `DeepSeek-Flash` 与 OpenCode Go `hy4-flash` 不直接配对）；
 > 跨 seed 块只做同 `(stage, seed)` 配对；重掷统一采用 v13 修正口径（只留万能 + 我方角色元素），
 > 未修正重掷（v12 及更早）的数值结果不再引用。
 
@@ -363,16 +363,80 @@ Held-out 复制与 placebo（12 关，seeds 209–220，144 对）：
 
 证据：[ablation/interaction_20261213.md](./ablation/interaction_20261213.md)。
 
-## 9. 当前有效状态与后续方向
+## 9. OpenCode Go `hy4-flash` 复现（2026-12-21，12 关）
+
+### 9.1 方法
+
+为了看看前面 Qoder 的结论换一个模型后是否仍然成立，把对局模型换为 OpenCode Go 的 `hy4-flash`（provider `opencode_go`，端点 `https://opencode.ai/inference/go/openai/v1`），其余设置沿用 Qoder 消融：相同的 12 个带 `stage_specific` 的关卡、`dyn_v4` v6 库、`v4_ss_only` / `v4` / `random3_a` / `random3_b` / `all40` / `dyn_v6_placebo` loadout、`static_v1` v3 与 prompt 2026-11-25。对局默认 `reasoning_effort=none`，`temperature=0`（端点接受该参数，meta 记 `temperature_control=true`）。
+
+主块用 seeds 241–252（每臂 144 局）比较 `scripted`、`empty`、`curated`、`top5`、`static`、`placebo`、`random3_a`、`random3_b`、`all40` 和 `round_plan`；`plan_low` / `plan_low_empty` 用 seeds 241–246（每臂 72 局），`low` / `low_empty` 用 seeds 241–242（每臂 24 局）。另在 seeds 241–244 重跑 48 局 `empty` 检查同键复现性。总计 1,680 局、约 $13.06；主实验 0 error / 0 truncated。统计口径不变：同 `(stage, seed)` 配对、精确 McNemar、关卡聚类 bootstrap 95% CI。原始数据在 `data/runs/hy4/`，聚合在 `reports/hy4/`，驱动与汇总脚本为 `scripts/run_hy4_replication.sh`、`scripts/summarize_hy4.py`。
+
+### 9.2 对比数据
+
+25 题规则卷中，含规则 `none` 与 `low` 都答对 25/25，不含规则答对 20/25。
+
+主块（n=144/臂）：
+
+| 臂 | 3★ | 3★率 | 成本/局 |
+|---|---:|---:|---:|
+| `scripted` | 67/144 | 46.5% | $0 |
+| `empty` | 82/144 | 56.9% | $0.0053 |
+| `static` | 70/144 | 48.6% | $0.0047 |
+| `curated` | 89/144 | 61.8% | $0.0049 |
+| `top5` | 99/144 | 68.8% | $0.0049 |
+| `placebo` | 91/144 | 63.2% | $0.0057 |
+| `random3_a` | 92/144 | 63.9% | $0.0058 |
+| `random3_b` | 84/144 | 58.3% | $0.0057 |
+| `all40` | 94/144 | 65.3% | $0.0137 |
+| `round_plan` | 100/144 | 69.4% | $0.0060 |
+
+思考与交互块：
+
+| 块 | 臂 | 3★ | 3★率 | 成本/局 |
+|---|---|---:|---:|---:|
+| seeds 241–246（n=72） | `plain` | 43/72 | 59.7% | $0.0052 |
+|  | `round_plan` | 52/72 | 72.2% | $0.0063 |
+|  | `plan_low` | 54/72 | 75.0% | $0.0144 |
+|  | `empty` | 39/72 | 54.2% | $0.0058 |
+|  | `plan_low_empty` | 38/72 | 52.8% | $0.0144 |
+| seeds 241–242（n=24） | `plain` | 16/24 | 66.7% | $0.0052 |
+|  | `low` | 23/24 | 95.8% | $0.0490 |
+|  | `low_empty` | 22/24 | 91.7% | $0.0533 |
+|  | `empty` | 14/24 | 58.3% | $0.0059 |
+
+配对结果：`empty→top5` +11.8pp（p=0.019，关聚类 CI [+2.8,+20.1]）；`curated→static` −13.2pp（p=0.011）；`curated→placebo` +1.4pp（p=0.89）；四个按选法臂相对 `empty` 平均 +5.4pp（CI [−1.2,+11.5]）。思考块中，`plain→round_plan` +12.5pp（p=0.022，6 种子），`plain→plan_low` +15.3pp（p=0.019），`plan_low→plan_low_empty`（去掉技能）−22.2pp（p=0.0037）；2 种子块 `plain→low` +29.2pp（p=0.016），`low_empty→low` +4.2pp（p=1.0）。
+
+### 9.3 数据分析
+
+基线方向与前面一致：`empty` 56.9% 高于 `scripted` 46.5% 与 `static` 48.6%，`curated` 比 `static` 高 13.2pp（p=0.011），手写静态策略仍没有收益。技能臂的增益比 Qoder 小：四个按选法臂相对 `empty` 平均 +5.4pp，只有 `top5` 的 +11.8pp 达到显著。`curated` 相对 `placebo` 仅 +1.4pp，正确文本与跨关换文本的差别落在噪声内，Qoder 上约 +8pp 的内容特异性没有出现在这批数据里。选法之间相差不超过 4pp（p≥0.30），两次随机抽样相差 −5.6pp，`all40` 成本接近三倍仍没有额外收益；随机取 2–3 条仍是够用的默认 loadout。
+
+思考增益的方向与 Qoder 一致：`plan_low` 相对 `plain` 提高 15.3pp（p=0.019），`low` 相对 `plain` 提高 29.2pp（p=0.016）。`round_plan` 在这批种子上也有收益：6 种子块 +12.5pp（p=0.022），全 12 种子块 +7.6pp（p=0.061），与 `plan_low` 相差 +2.8pp（p=0.77）。写本轮计划笔记对 `hy4-flash` 有帮助，Qoder 上“没有推理的计划文本几乎无效”的结论没有复现。成本上，`plan_low` 约 2.8 倍成本、3.9 倍墙钟，`low` 约 9.4 倍成本、20 倍墙钟；`low` 与 `low_empty` 分别有 9.2% 与 11.2% 的 LLM 调用错误（120 s 超时配置）。
+
+技能与思考的交互也与 Qoder 不同。不思考时技能相对空库只有 +4.9pp（p=0.34）；`plan_low` 档技能仍有 +22.2pp（p=0.0037），而 `plan_low_empty` 相对 `empty` 为 −1.4pp（p=1.0），技能库在有每轮计划时继续起作用。全程 `low` 时双方都接近满分（95.8% vs 91.7%，p=1.0），只剩天花板效应。Qoder 的“技能与思考互为替代”在 `plan_low` 档没有出现，只在全程思考的天花板上方向一致。
+
+同键重跑 48 局 `empty`：首轮 27/48、重跑 21/48，3★ 翻转 14/48（29.2%），stars 一致 31/48。`hy4-flash` 端点接受 `temperature=0`，同 seed 轨迹仍不锁定，翻转幅度与 Qoder 的约 25% 接近；单次配对结果按统计分布解读，结论基于多局数据。
+
+### 9.4 结论
+
+**在 OpenCode Go `hy4-flash` 上，选法与思考的主效应方向复现；技能文本增益缩小到约 +5pp，内容特异性没有复现；`plan_low` 档技能仍保留明显优势，`round_plan` 也带来部分收益。** Qoder 上关于内容特异性、无推理计划无效和技能与思考替代的三条结论，在 `hy4-flash` 上都没有复现，技能库效应需要按 provider 分别验证。
+
+### 9.5 局限性
+
+本轮只覆盖 12 个带 `stage_specific` 的关卡和 `dyn_v4` v6 一个库版本；主块 n=144/臂，`plan_low` n=72，`low` n=24，`curated→top5`（p=0.099）与 `round_plan` 全块（p=0.061）处在边缘；多臂比较没有做多重比较校正。`low` / `low_empty` 的调用错误率分别为 9.2% 与 11.2%（120 s 超时配置），绝对 3★ 与成本/时间需要在更高超时设置下复测。本轮没有重跑 §3/§4.2 的自进化 campaign、Qoder 自进化包和 v7 门禁，也没有做跨日漂移配对。
+
+证据：[hy4_replication_20261221.md](./hy4_replication_20261221.md)、[hy4/](./hy4/)。
+
+## 10. 当前有效状态与后续方向
 
 1. **当前库版本**：`static_v1` v3（10 条 strategy）；`dyn_v4` v6（10 条 strategy + 30 条 stage_specific）。所有后续候选均未达到准入标准，库保持 v6。
-2. **可引用的胜负数字**：DeepSeek v13 修正重掷口径、同 seed 块内按 `(stage, seed)` 配对的结果；Qoder 结果单独按 Qoder 口径引用。早期未修正重掷的数字不再引用。
-3. **已验证的方法结论**：规则唯一来源为 `GAME_RULES_V2`；重掷按队伍元素（万能 + 我方角色元素）；技能注入整体约 +8pp、内容特异、弥散，随机 2–3 条即可；思考是主要增益来源，推荐每轮一次 `low` 推理；50-seed 门禁只能检出大效应，确认 +8–12pp 需要 ≥240 seeds/关。
-4. **后续方向**：(a) 逐技能增量门禁（每臂 ≥240 seeds、预注册 + Holm 校正）；(b) 按 provider 分别建库与验证；(c) 在“每轮一次思考”档位重新评估技能（当前仅 +4.9pp 且不显著）；(d) 仅在仍有 headroom 的关卡与推理档位继续自进化。
+2. **可引用的胜负数字**：DeepSeek v13 修正重掷口径、同 seed 块内按 `(stage, seed)` 配对的结果；Qoder 结果单独按 Qoder 口径引用；OpenCode Go `hy4-flash` 结果按 hy4 口径引用（§9）。早期未修正重掷的数字不再引用。
+3. **已验证的方法结论**：规则唯一来源为 `GAME_RULES_V2`；重掷按队伍元素（万能 + 我方角色元素）；Qoder 上技能注入整体约 +8pp、内容特异、弥散，随机 2–3 条即可；思考是主要增益来源，推荐每轮一次 `low` 推理；50-seed 门禁只能检出大效应，确认 +8–12pp 需要 ≥240 seeds/关。`hy4-flash` 上选法与思考方向一致，技能文本平均增益约 +5pp、内容特异性未复现，`plan_low` 档技能仍为 +22.2pp（§9）；具体数值按 provider 分别引用。
+4. **后续方向**：(a) 逐技能增量门禁（每臂 ≥240 seeds、预注册 + Holm 校正）；(b) 按 provider 分别建库与验证；(c) 在“每轮一次思考”档位重新评估技能（Qoder 仅 +4.9pp 且不显著，`hy4-flash` 为 +22.2pp，需要按 provider 分开验证）；(d) 仅在仍有 headroom 的关卡与推理档位继续自进化；(e) 在 `hy4-flash` 上提高 `low` 推理超时后复测天花板与成本，并拆分 `round_plan` 与 `plan_low` 的收益来源。
 
-## 10. 证据文件导航
+## 11. 证据文件导航
 
 - 基线与 dynamic：[dynamic_v13_rounds.md](./dynamic_v13_rounds.md)
 - 门禁/进化：[evolution_campaign_20261129.md](./evolution_campaign_20261129.md)、[pilot_20261130.md](./pilot_20261130.md)、[reports/gate/](./gate/)
 - Qoder：[qoder_integration_20261203.md](./qoder_integration_20261203.md)、[qoder_large_sample_20261203.md](./qoder_large_sample_20261203.md)、[qoder_evolution_smoke_20261203.md](./qoder_evolution_smoke_20261203.md)、[qoder_fixed20_fixed50_3rounds_20261203.md](./qoder_fixed20_fixed50_3rounds_20261203.md)、[qoder_history_longskill_3rounds_20261203.md](./qoder_history_longskill_3rounds_20261203.md)
 - 消融：[self_evolution_verdict_20261209.md](./self_evolution_verdict_20261209.md)、[ablation/diagnostics_20261210.md](./ablation/diagnostics_20261210.md)、[ablation/replication_20261210.md](./ablation/replication_20261210.md)、[ablation/selection_20261212.md](./ablation/selection_20261212.md)、[ablation/thinking_20261213.md](./ablation/thinking_20261213.md)、[ablation/interaction_20261213.md](./ablation/interaction_20261213.md)
+- OpenCode Go `hy4-flash` 复现：[hy4_replication_20261221.md](./hy4_replication_20261221.md)、[hy4/](./hy4/)
